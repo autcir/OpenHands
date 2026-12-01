@@ -1,0 +1,103 @@
+{
+  "schema": "eros.gitleaks-summary/1",
+  "generatedAt": "2026-12-01",
+  "tool": "gitleaks detect --no-git --source . --redact",
+  "findings": [
+    {
+      "rule": "generic-api-key",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F05-composer.md",
+      "line": 61,
+      "entropy": 3.5068905
+    },
+    {
+      "rule": "generic-api-key",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F25-backends-and-cloud.md",
+      "line": 87,
+      "entropy": 3.5216405
+    },
+    {
+      "rule": "curl-auth-header",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F26-runtime-variants.md",
+      "line": 91,
+      "entropy": 3.5724313
+    },
+    {
+      "rule": "curl-auth-header",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F26-runtime-variants.md",
+      "line": 124,
+      "entropy": 3.6901164
+    },
+    {
+      "rule": "curl-auth-header",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F26-runtime-variants.md",
+      "line": 130,
+      "entropy": 3.6901164
+    },
+    {
+      "rule": "generic-api-key",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F26-runtime-variants.md",
+      "line": 92,
+      "entropy": 4.168296
+    },
+    {
+      "rule": "curl-auth-header",
+      "file": ".agents/skills/verify-openhands/references/feature-map/F26-runtime-variants.md",
+      "line": 91,
+      "entropy": 3.5724313
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/components/settings/llm-profiles/llm-settings-local-view.test.tsx",
+      "line": 588,
+      "entropy": 3.5724695
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/components/settings/llm-profiles/llm-settings-local-view.test.tsx",
+      "line": 633,
+      "entropy": 3.5724695
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/components/settings/llm-profiles/llm-settings-local-view.test.tsx",
+      "line": 677,
+      "entropy": 3.5724695
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/components/settings/llm-profiles/llm-settings-local-view.test.tsx",
+      "line": 716,
+      "entropy": 3.5724695
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/components/settings/llm-profiles/llm-settings-local-view.test.tsx",
+      "line": 785,
+      "entropy": 3.5724695
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/scripts/ingress.test.ts",
+      "line": 690,
+      "entropy": 4.168296
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/scripts/ingress.test.ts",
+      "line": 861,
+      "entropy": 4.168296
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "config/defaults.json",
+      "line": 47,
+      "entropy": 5.0535088
+    },
+    {
+      "rule": "generic-api-key",
+      "file": "__tests__/scripts/static-server.test.ts",
+      "line": 1253,
+      "entropy": 4.168296
+    }
+  ]
+}

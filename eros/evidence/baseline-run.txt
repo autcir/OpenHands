@@ -1,0 +1,40 @@
+EROS Dev Studio - baseline verification run
+===========================================
+
+Data: 2026-12-01T11:05:07+01:00
+Repository: autcir/OpenHands (fork di OpenHands/OpenHands)
+Tag: v1.47.0
+Commit: 02f5e035cdcb08eb4df5bdc430a3553dfd07a720
+
+Ambiente
+--------
+Node:    v26.13.1
+npm:     11.20.0 (package.json fissa npm@11.12.1 in packageManager)
+OS:      Arch Linux, kernel in uso al momento del run
+CPU/RAM: macchina di sviluppo di Ciro, 31 GB RAM
+Installazione: npm ci --no-audit --no-fund (exit 0)
+Nota: il clone e' superficiale (--depth 1). La storia completa va scaricata
+      con `git fetch --unshallow` prima del primo merge con upstream.
+
+Comandi e tempi
+---------------
+lint       exit=0  94 s   npm run lint (make-i18n, typecheck, eslint, prettier)
+test       exit=0  305 s  npm test -- --maxWorkers=4
+build      exit=0  8 s    npm run build
+build-lib  exit=0  8 s    npm run build:lib
+
+Dettaglio
+---------
+Lint:   0 errori, 125 avvisi (regola shadcn/no-arbitrary-values, valori fuori scala)
+Test:   959 file passati, 11.399 test passati, 1 saltato, 7 todo
+        durata 303,48 s (test 31%, import 31%, ambiente 23%, setup 11%, transform 3%)
+Build:  build/ 19 MB, SPA mode, Vite 8 con Rolldown, "SPA Mode: Generated build/client/index.html"
+Lib:    dist/ generata da vite + tsc -p tsconfig.lib.json
+
+Riproduzione
+------------
+  npm ci --no-audit --no-fund
+  eros/scripts/run-baseline.sh . /tmp/opencode/eros-baseline
+
+I log grezzi restano in /tmp/opencode/eros-baseline/ e non si committano: il
+presente file e' il riassunto verificabile (comandi, codici di uscita, tempi).

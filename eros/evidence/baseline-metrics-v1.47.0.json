@@ -1,0 +1,872 @@
+{
+  "schema": "eros.baseline-metrics/1",
+  "generatedAt": "2026-12-01T09:52:16.475Z",
+  "upstream": {
+    "repo": "OpenHands/OpenHands",
+    "package": "@openhands/agent-canvas",
+    "version": "1.47.0",
+    "commit": "02f5e035cdcb08eb4df5bdc430a3553dfd07a720",
+    "commitDate": "2026-11-29T16:30:49-05:00",
+    "commitSubject": "chore(main): release 1.47.0 (#20073)",
+    "shallow": true
+  },
+  "totals": {
+    "trackedFiles": 3047,
+    "textLines": 640286,
+    "directories": 333
+  },
+  "byExtension": {
+    "ts": {
+      "files": 1303,
+      "lines": 206212
+    },
+    "tsx": {
+      "files": 1224,
+      "lines": 269881
+    },
+    "svg": {
+      "files": 114,
+      "lines": 578
+    },
+    "md": {
+      "files": 91,
+      "lines": 13874
+    },
+    "mjs": {
+      "files": 78,
+      "lines": 32369
+    },
+    "png": {
+      "files": 72,
+      "lines": 0
+    },
+    "json": {
+      "files": 48,
+      "lines": 104670
+    },
+    "yml": {
+      "files": 30,
+      "lines": 3649
+    },
+    "py": {
+      "files": 18,
+      "lines": 2869
+    },
+    "<none>": {
+      "files": 9,
+      "lines": 0
+    },
+    "cjs": {
+      "files": 7,
+      "lines": 637
+    },
+    "yaml": {
+      "files": 7,
+      "lines": 597
+    },
+    "txt": {
+      "files": 6,
+      "lines": 750
+    },
+    "js": {
+      "files": 6,
+      "lines": 1079
+    },
+    "css": {
+      "files": 5,
+      "lines": 1738
+    },
+    "sh": {
+      "files": 4,
+      "lines": 1023
+    },
+    "mts": {
+      "files": 4,
+      "lines": 0
+    },
+    "jpg": {
+      "files": 3,
+      "lines": 0
+    },
+    "log": {
+      "files": 2,
+      "lines": 0
+    },
+    "html": {
+      "files": 2,
+      "lines": 360
+    },
+    "ico": {
+      "files": 2,
+      "lines": 0
+    },
+    "gif": {
+      "files": 1,
+      "lines": 0
+    },
+    "mp4": {
+      "files": 1,
+      "lines": 0
+    },
+    "gz": {
+      "files": 1,
+      "lines": 0
+    },
+    "sample": {
+      "files": 1,
+      "lines": 0
+    },
+    "icns": {
+      "files": 1,
+      "lines": 0
+    },
+    "example": {
+      "files": 1,
+      "lines": 0
+    },
+    "tpl": {
+      "files": 1,
+      "lines": 0
+    },
+    "xml": {
+      "files": 1,
+      "lines": 0
+    },
+    "webmanifest": {
+      "files": 1,
+      "lines": 0
+    },
+    "mp3": {
+      "files": 1,
+      "lines": 0
+    },
+    "woff2": {
+      "files": 1,
+      "lines": 0
+    },
+    "snap": {
+      "files": 1,
+      "lines": 0
+    }
+  },
+  "byArea": {
+    "__tests__": {
+      "files": 889,
+      "lines": 249009
+    },
+    "src/components": {
+      "files": 756,
+      "lines": 106804
+    },
+    ".agents": {
+      "files": 160,
+      "lines": 62082
+    },
+    "src/i18n": {
+      "files": 3,
+      "lines": 47700
+    },
+    "src/hooks": {
+      "files": 299,
+      "lines": 27482
+    },
+    "src/api": {
+      "files": 120,
+      "lines": 24430
+    },
+    "<root>": {
+      "files": 35,
+      "lines": 24333
+    },
+    "tests/e2e": {
+      "files": 64,
+      "lines": 18052
+    },
+    "src/utils": {
+      "files": 169,
+      "lines": 16562
+    },
+    "scripts": {
+      "files": 37,
+      "lines": 13323
+    },
+    "src/routes": {
+      "files": 49,
+      "lines": 9034
+    },
+    ".github": {
+      "files": 81,
+      "lines": 5786
+    },
+    "src/manifests": {
+      "files": 15,
+      "lines": 4778
+    },
+    "src/mocks": {
+      "files": 22,
+      "lines": 4643
+    },
+    "src/types": {
+      "files": 38,
+      "lines": 3452
+    },
+    "src/stores": {
+      "files": 27,
+      "lines": 3035
+    },
+    "docs": {
+      "files": 25,
+      "lines": 2600
+    },
+    "src/contexts": {
+      "files": 4,
+      "lines": 2203
+    },
+    "src/services": {
+      "files": 11,
+      "lines": 2106
+    },
+    "electron": {
+      "files": 11,
+      "lines": 1529
+    },
+    "src/themes": {
+      "files": 20,
+      "lines": 1361
+    },
+    "src/tailwind.css": {
+      "files": 1,
+      "lines": 1349
+    },
+    "src/constants": {
+      "files": 18,
+      "lines": 1172
+    },
+    "src/ui": {
+      "files": 14,
+      "lines": 1167
+    },
+    "docker": {
+      "files": 4,
+      "lines": 1010
+    },
+    "helm": {
+      "files": 11,
+      "lines": 866
+    },
+    "src/fixtures": {
+      "files": 6,
+      "lines": 720
+    },
+    "src/extensions": {
+      "files": 4,
+      "lines": 560
+    },
+    "src/icons": {
+      "files": 105,
+      "lines": 511
+    },
+    "src/root.tsx": {
+      "files": 1,
+      "lines": 501
+    },
+    "public": {
+      "files": 13,
+      "lines": 372
+    },
+    "bin": {
+      "files": 1,
+      "lines": 181
+    },
+    "src/index.css": {
+      "files": 1,
+      "lines": 179
+    },
+    "examples": {
+      "files": 3,
+      "lines": 173
+    },
+    "tools": {
+      "files": 1,
+      "lines": 160
+    },
+    "src/context": {
+      "files": 4,
+      "lines": 156
+    },
+    "src/styles": {
+      "files": 1,
+      "lines": 151
+    },
+    "src/query-client-config.ts": {
+      "files": 1,
+      "lines": 143
+    },
+    "src/root.test.tsx": {
+      "files": 1,
+      "lines": 93
+    },
+    "src/lib": {
+      "files": 1,
+      "lines": 75
+    },
+    "src/assets": {
+      "files": 7,
+      "lines": 74
+    },
+    "src/dev": {
+      "files": 1,
+      "lines": 69
+    },
+    "src/entry.client.tsx": {
+      "files": 1,
+      "lines": 61
+    },
+    "__mocks__": {
+      "files": 1,
+      "lines": 60
+    },
+    "src/routes.ts": {
+      "files": 1,
+      "lines": 58
+    },
+    "config": {
+      "files": 1,
+      "lines": 50
+    },
+    ".openhands": {
+      "files": 1,
+      "lines": 40
+    },
+    "src/wrapper": {
+      "files": 1,
+      "lines": 10
+    },
+    "src/library-env.d.ts": {
+      "files": 1,
+      "lines": 6
+    },
+    "src/react-app-env.d.ts": {
+      "files": 1,
+      "lines": 6
+    },
+    "src/index.ts": {
+      "files": 1,
+      "lines": 5
+    },
+    "src/styles.css": {
+      "files": 1,
+      "lines": 4
+    },
+    ".husky": {
+      "files": 1,
+      "lines": 0
+    },
+    ".screenshots": {
+      "files": 1,
+      "lines": 0
+    },
+    "test-evidence": {
+      "files": 1,
+      "lines": 0
+    }
+  },
+  "tsLinesByArea": {
+    "__tests__": {
+      "files": 885,
+      "lines": 248648
+    },
+    "src/components": {
+      "files": 755,
+      "lines": 106606
+    },
+    "src/hooks": {
+      "files": 299,
+      "lines": 27482
+    },
+    "src/api": {
+      "files": 118,
+      "lines": 24314
+    },
+    "src/utils": {
+      "files": 168,
+      "lines": 16562
+    },
+    "tests/e2e": {
+      "files": 47,
+      "lines": 14947
+    },
+    "src/routes": {
+      "files": 49,
+      "lines": 9034
+    },
+    "src/manifests": {
+      "files": 15,
+      "lines": 4778
+    },
+    "src/mocks": {
+      "files": 22,
+      "lines": 4643
+    },
+    "src/types": {
+      "files": 38,
+      "lines": 3452
+    },
+    "src/stores": {
+      "files": 27,
+      "lines": 3035
+    },
+    "src/contexts": {
+      "files": 4,
+      "lines": 2203
+    },
+    "src/services": {
+      "files": 11,
+      "lines": 2106
+    },
+    "<root>": {
+      "files": 13,
+      "lines": 1914
+    },
+    "src/constants": {
+      "files": 18,
+      "lines": 1172
+    },
+    "src/ui": {
+      "files": 14,
+      "lines": 1167
+    },
+    "src/themes": {
+      "files": 15,
+      "lines": 1157
+    },
+    "src/fixtures": {
+      "files": 3,
+      "lines": 665
+    },
+    "src/extensions": {
+      "files": 4,
+      "lines": 560
+    },
+    "src/root.tsx": {
+      "files": 1,
+      "lines": 501
+    },
+    "src/i18n": {
+      "files": 2,
+      "lines": 178
+    },
+    "src/context": {
+      "files": 4,
+      "lines": 156
+    },
+    "src/styles": {
+      "files": 1,
+      "lines": 151
+    },
+    "src/query-client-config.ts": {
+      "files": 1,
+      "lines": 143
+    },
+    "src/root.test.tsx": {
+      "files": 1,
+      "lines": 93
+    },
+    "src/lib": {
+      "files": 1,
+      "lines": 75
+    },
+    "src/dev": {
+      "files": 1,
+      "lines": 69
+    },
+    "src/entry.client.tsx": {
+      "files": 1,
+      "lines": 61
+    },
+    "__mocks__": {
+      "files": 1,
+      "lines": 60
+    },
+    "src/routes.ts": {
+      "files": 1,
+      "lines": 58
+    },
+    "src/assets": {
+      "files": 2,
+      "lines": 56
+    },
+    "src/icons": {
+      "files": 1,
+      "lines": 20
+    },
+    "src/wrapper": {
+      "files": 1,
+      "lines": 10
+    },
+    "src/library-env.d.ts": {
+      "files": 1,
+      "lines": 6
+    },
+    "src/react-app-env.d.ts": {
+      "files": 1,
+      "lines": 6
+    },
+    "src/index.ts": {
+      "files": 1,
+      "lines": 5
+    }
+  },
+  "routes": {
+    "count": 49,
+    "items": [
+      {
+        "route": "agent-context-settings",
+        "lines": 14
+      },
+      {
+        "route": "agent-profiles-settings",
+        "lines": 15
+      },
+      {
+        "route": "agent-settings",
+        "lines": 1915
+      },
+      {
+        "route": "app-settings",
+        "lines": 331
+      },
+      {
+        "route": "automation-detail",
+        "lines": 527
+      },
+      {
+        "route": "automation-events",
+        "lines": 378
+      },
+      {
+        "route": "automation-git-sync",
+        "lines": 233
+      },
+      {
+        "route": "automation-setup-new",
+        "lines": 181
+      },
+      {
+        "route": "automation-setup-route",
+        "lines": 47
+      },
+      {
+        "route": "automation-templates",
+        "lines": 55
+      },
+      {
+        "route": "automations-list",
+        "lines": 18
+      },
+      {
+        "route": "browser-tab",
+        "lines": 7
+      },
+      {
+        "route": "canvas-extension-page",
+        "lines": 101
+      },
+      {
+        "route": "canvas-extensions",
+        "lines": 367
+      },
+      {
+        "route": "commits-tab",
+        "lines": 93
+      },
+      {
+        "route": "condenser-settings",
+        "lines": 21
+      },
+      {
+        "route": "conversation",
+        "lines": 269
+      },
+      {
+        "route": "conversation-panel",
+        "lines": 3
+      },
+      {
+        "route": "device-verify",
+        "lines": 250
+      },
+      {
+        "route": "experimental-settings",
+        "lines": 90
+      },
+      {
+        "route": "extensions-hub",
+        "lines": 16
+      },
+      {
+        "route": "factories-list",
+        "lines": 168
+      },
+      {
+        "route": "factory-detail",
+        "lines": 10
+      },
+      {
+        "route": "factory-worklogs",
+        "lines": 10
+      },
+      {
+        "route": "files-tab",
+        "lines": 331
+      },
+      {
+        "route": "home",
+        "lines": 35
+      },
+      {
+        "route": "index-home",
+        "lines": 17
+      },
+      {
+        "route": "launch",
+        "lines": 487
+      },
+      {
+        "route": "llm-settings",
+        "lines": 665
+      },
+      {
+        "route": "mcp",
+        "lines": 216
+      },
+      {
+        "route": "mcp-settings",
+        "lines": 10
+      },
+      {
+        "route": "meta-llm-settings",
+        "lines": 32
+      },
+      {
+        "route": "not-found",
+        "lines": 33
+      },
+      {
+        "route": "planner-tab",
+        "lines": 105
+      },
+      {
+        "route": "project",
+        "lines": 178
+      },
+      {
+        "route": "project-tab",
+        "lines": 11
+      },
+      {
+        "route": "projects",
+        "lines": 138
+      },
+      {
+        "route": "react-router-navigation-provider",
+        "lines": 63
+      },
+      {
+        "route": "root-layout",
+        "lines": 253
+      },
+      {
+        "route": "runtime-settings",
+        "lines": 54
+      },
+      {
+        "route": "secrets-settings",
+        "lines": 231
+      },
+      {
+        "route": "settings",
+        "lines": 139
+      },
+      {
+        "route": "settings-index",
+        "lines": 30
+      },
+      {
+        "route": "shared-conversation",
+        "lines": 174
+      },
+      {
+        "route": "skills-plugins",
+        "lines": 246
+      },
+      {
+        "route": "skills-settings",
+        "lines": 312
+      },
+      {
+        "route": "task-list-tab",
+        "lines": 39
+      },
+      {
+        "route": "usage-tab",
+        "lines": 7
+      },
+      {
+        "route": "verification-settings",
+        "lines": 109
+      }
+    ]
+  },
+  "tests": {
+    "unitFiles": 998,
+    "e2eFiles": 25,
+    "unitLines": 280584,
+    "e2eLines": 5638
+  },
+  "markers": {
+    "todo": 10,
+    "fixme": 0,
+    "hack": 0,
+    "tsIgnore": 13,
+    "eslintDisable": 127
+  },
+  "dependencies": {
+    "runtime": 57,
+    "dev": 50,
+    "optional": 0,
+    "lockfilePackages": 1454,
+    "engines": {
+      "node": ">=24"
+    },
+    "packageManager": "npm@11.12.1",
+    "pinnedExact": true
+  },
+  "biggestFiles": [
+    {
+      "file": "src/i18n/translation.json",
+      "bytes": 2301263,
+      "lines": 47522
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/2026-10-16-main-refresh.json",
+      "bytes": 1013415,
+      "lines": 20311
+    },
+    {
+      "file": "package-lock.json",
+      "bytes": 740622,
+      "lines": 20404
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/2026-10-12-open-bugs.json",
+      "bytes": 469452,
+      "lines": 8400
+    },
+    {
+      "file": ".github/pr-assets/pr-16268-02-lightbox-open.png",
+      "bytes": 323318,
+      "lines": 0
+    },
+    {
+      "file": "docs/pr-screenshots/agent-server-liveness-before-after.jpg",
+      "bytes": 292121,
+      "lines": 0
+    },
+    {
+      "file": ".github/pr-assets/pr-16605-test-results.png",
+      "bytes": 223282,
+      "lines": 0
+    },
+    {
+      "file": "src/themes/color-theme/definitions/paper/newsreader-roman.woff2",
+      "bytes": 214880,
+      "lines": 0
+    },
+    {
+      "file": ".agents/skills/verify-openhands/scripts/control-openhands.mjs",
+      "bytes": 207303,
+      "lines": 5600
+    },
+    {
+      "file": ".github/pr-assets/pr-16860-02-recommended-facet.png",
+      "bytes": 204087,
+      "lines": 0
+    },
+    {
+      "file": ".github/pr-assets/pr-16860-01-skills-default.png",
+      "bytes": 201598,
+      "lines": 0
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/2026-10-16-main-refresh.md",
+      "bytes": 178074,
+      "lines": 584
+    },
+    {
+      "file": "__tests__/components/automations/automation-setup-panel.test.tsx",
+      "bytes": 159148,
+      "lines": 4744
+    },
+    {
+      "file": ".github/pr-assets/pr-17639-01-regression-test-fails-on-main.png",
+      "bytes": 157716,
+      "lines": 0
+    },
+    {
+      "file": "src/components/features/automations/setup/automation-setup-panel.tsx",
+      "bytes": 156778,
+      "lines": 4328
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/feature-map/F06-agent-activity.md",
+      "bytes": 153637,
+      "lines": 292
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/evidence/network-state-and-refetch.gif",
+      "bytes": 149294,
+      "lines": 0
+    },
+    {
+      "file": ".github/pr-assets/pr-16676-02-templates.png",
+      "bytes": 140840,
+      "lines": 0
+    },
+    {
+      "file": ".github/pr-assets/pr-17556-node-env-pilot-timings.png",
+      "bytes": 138338,
+      "lines": 0
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/evidence/2026-10-17/final/remaining-blocked-subbranches.json",
+      "bytes": 135287,
+      "lines": 3036
+    },
+    {
+      "file": "__tests__/api/agent-server-conversation-service.test.ts",
+      "bytes": 132975,
+      "lines": 3927
+    },
+    {
+      "file": ".github/pr-assets/pr-16676-01-list.png",
+      "bytes": 132304,
+      "lines": 0
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/evidence/16948-before-refetch.png",
+      "bytes": 128971,
+      "lines": 0
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/evidence/16948-after-refetch.png",
+      "bytes": 128881,
+      "lines": 0
+    },
+    {
+      "file": ".agents/skills/verify-openhands/references/backfills/2026-10-12-open-bugs.md",
+      "bytes": 122688,
+      "lines": 440
+    }
+  ]
+}
