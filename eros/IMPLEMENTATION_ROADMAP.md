@@ -9,8 +9,8 @@ stime sono giornate di lavoro effettivo di un agente con revisione, non giornate
 | --- | --- | --- | --- | --- |
 | 0 | Fork e baseline congelata | fatto | 1 | build, test e pin riprodotti |
 | 1 | Audit forense | fatto (primo giro) | 3 | ogni componente con decisione scritta |
-| 1.5 | Chiudere le verifiche aperte | da fare | 2-3 | SBOM, storia git, isolamento, permessi |
-| 2 | Architettura e contratti | da fare | 3-5 | schema, API, eventi approvati con test di contratto |
+| 1.5 | Chiudere le verifiche aperte | parziale (storia git fatta) | 2-3 | SBOM, isolamento, permessi |
+| 2 | Architettura e contratti | fatto, gate superato | 3-5 | schema, API, eventi approvati con test di contratto |
 | 3 | Pulizia del fork | da fare | 3-5 | test verdi, righe rimosse contate, nessuna regressione |
 | 4 | Control Plane | da fare | 15-25 | flusso completo su un repository vero |
 | 5 | IDE e strumenti | da fare | 10-15 | un developer lavora senza uscire dall'ambiente |
@@ -49,15 +49,40 @@ Cosa resta:
 Gate: le cinque attività sopra hanno un esito scritto in `eros/evidence/`, anche quando l'esito è "non verificabile
 offline" con il motivo.
 
-## Fase 2, architettura e contratti (3-5 giorni)
+## Fase 2, architettura e contratti (fatta, 2026-12-01)
 
-1. Schema PostgreSQL definitivo, migrazioni con Alembic, test su database effimero.
-2. OpenAPI di `/api/eros/v1` scritta prima del codice.
-3. Contratto eventi: envelope, tipi, catena di hash, retention.
-4. Test di contratto: ogni endpoint ha un test che fallisce se lo schema cambia.
-5. ADR per: autenticazione del Control Plane, politica di idempotenza, formato delle evidenze.
+Consegnato:
 
-Gate: `openapi.json` committato, test di contratto verdi, nessuna entità senza tabella e senza endpoint.
+1. Modello di dominio a sedici tabelle (`DOMAIN_MODEL.md`), con stati, immutabilità e autorizzazioni per entità.
+2. Quattro migrazioni SQL applicabili su PostgreSQL 17 (`migrations/0001`-`0004`), senza Alembic: SQL versionato e
+   basta. Prova su cluster reale: 51 assertion, 0 fallite.
+3. OpenAPI 3.1 di `/api/eros/v1`, 34 operazioni, con errori RFC 9457, cursore, idempotenza e `If-Match`.
+4. Schemi JSON delle risorse in `eros/schemas/`, riferiti dal documento OpenAPI.
+5. Contratto eventi con envelope, catalogo di 24 tipi, forma canonica e catena di hash applicata dal database,
+   outbox transazionale, limiti dichiarati (`EVENT_CONTRACT.md`).
+6. Ciclo di vita di task e run, con tabella delle transizioni ammesse e mappatura dagli stati OpenHands
+   (`RUN_LIFECYCLE.md`).
+7. Modello di minaccia per otto aree (`SECURITY_MODEL.md`), provvisorio finché la fase 1.5 non chiude.
+8. Contratto dell'adapter OpenHands, sei operazioni, mappatura dei sette tipi di riferimento esterno.
+9. Sei nuove ADR (0006-0011).
+
+Gate superato, con questi numeri verificabili:
+
+| Verifica | Comando | Esito |
+| --- | --- | --- |
+| test di contratto | `node --test eros/tests/contract/*.test.mjs` | 45 passati, 0 falliti |
+| migrazioni e vincoli | `eros/tests/contract/db-tests.sh` | 51 assertion, 0 fallite |
+| openapi valido | dentro i test di contratto | meta-schema 3.1, 0 riferimenti rotti |
+| transizioni | dentro i test di contratto | ammesse e vietate verificate, enum API allineato |
+
+Output in `eros/evidence/phase2-contracts.txt`. Nessun file upstream modificato.
+
+Cos'è cambiato rispetto al piano iniziale:
+
+- Niente Alembic: quattro file SQL con checksum in `eros/schema_migrations` fanno lo stesso lavoro senza una
+  dipendenza Python in più.
+- Le rotte `overview`, `board`, `costs` non entrano in `v1`: sono viste, si compongono dalle risorse esistenti.
+- `runs.conversation_id` è uscito dallo schema: il legame con l'Agent Server vive solo in `openhands_links`.
 
 ## Fase 3, pulizia del fork (3-5 giorni)
 
@@ -124,16 +149,16 @@ Gate: nessun P0/P1 aperto, release ripetibile da zero, ripristino provato su mac
 
 | # | Attività | Criterio di accettazione |
 | --- | --- | --- |
-| 1 | `git fetch --unshallow` e verifica dei tag | `git tag --list 'v1.4*'` mostra i tag, `.git` coerente |
-| 2 | Raccogliere l'esito di `run-baseline.sh` in `eros/evidence/baseline-run.txt` | file con exit code e tempi delle quattro verifiche |
-| 3 | Scrivere l'OpenAPI di `projects`, `repositories`, `tasks` | file valido, lint con `spectral` se disponibile |
-| 4 | Creare lo scheletro `eros-control` con health e migrazione iniziale | `curl /health` risponde, migrazione applicata su database effimero |
-| 5 | Test di contratto per le tre entità | test che fallisce se un campo obbligatorio sparisce |
-| 6 | Adattatore Agent Server: creazione conversazione con worktree | conversazione reale creata su Agent Server locale, id registrato |
-| 7 | Ingestione eventi: dal WebSocket dell'Agent Server agli eventi EROS | un evento di fine turno produce una riga `events` con hash |
-| 8 | Rimozione PostHog | `grep -ri posthog src` vuoto, test verdi |
-| 9 | Rimozione MARS | `grep -ri mars src scripts` vuoto, test verdi |
-| 10 | Prima bozza della dashboard Workspace | rotta `/` con progetti e run attivi, dati dal Control Plane |
+| 1 | Chiudere le cinque verifiche della fase 1.5 | esito scritto in `eros/evidence/`, anche "non verificabile" col motivo |
+| 2 | Scheletro `eros-control`: health, `/meta`, connessione al database | `curl /health` risponde, migrazioni applicate all'avvio, test verdi |
+| 3 | Repository e servizio progetti sopra le migrazioni | CRUD progetti con `version` ed ETag, test contro PostgreSQL vero |
+| 4 | Endpoint task con macchina a stati | transizioni ammesse e vietate provate via HTTP, `409` con codice |
+| 5 | Idempotenza reale: tabella, replica, conflitto | due richieste con la stessa chiave → una sola riga, seconda replicata |
+| 6 | Adapter: `createConversation` su Agent Server locale | conversazione reale creata, riga in `openhands_links` |
+| 7 | Ingestione eventi dal WebSocket | fine turno → `run.status_changed` con hash verificato |
+| 8 | Ponte UI: sostituire i dati finti della dashboard con `/api/eros/v1` | nessun dato inventato nella schermata Progetti |
+| 9 | Rimozione PostHog | `grep -ri posthog src` vuoto, test verdi prima e dopo |
+| 10 | Rimozione MARS | `grep -ri mars src scripts` vuoto, test verdi prima e dopo |
 
 ## Decisioni che servono da Ciro
 

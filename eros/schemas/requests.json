@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/requests.json",
+  "title": "EROS request bodies v1",
+  "description": "Corpi ammessi in ingresso. Nessun campo id o timestamp: li assegna il servizio.",
+  "type": "object",
+  "definitions": {
+    "project_create": {
+      "type": "object",
+      "required": ["slug", "name"],
+      "properties": {
+        "slug": { "$ref": "common.json#/definitions/slug" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "goal": { "type": "string", "maxLength": 4000 },
+        "default_branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "require_evidence": { "type": "boolean" },
+            "max_run_cost_usd": {
+              "anyOf": [{ "$ref": "common.json#/definitions/money" }, { "type": "null" }]
+            },
+            "worktree_retention_hours": { "type": "integer", "minimum": 1, "maximum": 720 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "project_update": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "goal": { "type": "string", "maxLength": 4000 },
+        "default_branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "require_evidence": { "type": "boolean" },
+            "max_run_cost_usd": {
+              "anyOf": [{ "$ref": "common.json#/definitions/money" }, { "type": "null" }]
+            },
+            "worktree_retention_hours": { "type": "integer", "minimum": 1, "maximum": 720 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository_create": {
+      "type": "object",
+      "required": ["name", "provider"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9._-]{0,62})$"
+        },
+        "provider": { "enum": ["github", "gitlab", "bitbucket", "local"] },
+        "owner": { "type": "string", "maxLength": 255 },
+        "repo_name": { "type": "string", "maxLength": 255 },
+        "clone_url": { "type": "string", "format": "uri", "maxLength": 2048 },
+        "default_branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "local_path": { "type": "string", "pattern": "^/", "maxLength": 1024 },
+        "credential_ref": { "type": "string", "maxLength": 128 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "provider": { "const": "local" } }, "required": ["provider"] },
+          "then": { "required": ["local_path"] },
+          "else": { "required": ["owner", "repo_name", "clone_url"] }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "task_create": {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "priority": { "enum": ["low", "normal", "high", "urgent"] },
+        "assignee_agent_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "requires_evidence": { "type": "boolean" },
+        "depends_on": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": { "$ref": "common.json#/definitions/uuidv7" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "task_update": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "body": { "type": ["string", "null"], "maxLength": 20000 },
+        "priority": { "enum": ["low", "normal", "high", "urgent"] },
+        "assignee_agent_id": {
+          "anyOf": [{ "$ref": "https://eros.local/schemas/common.json#/definitions/uuidv7" }, { "type": "null" }]
+        },
+        "requires_evidence": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "task_transition": {
+      "type": "object",
+      "required": ["action"],
+      "properties": {
+        "action": {
+          "enum": ["promote", "start", "submit_review", "approve", "block", "unblock", "cancel", "reopen"]
+        },
+        "reason": { "type": "string", "maxLength": 2000 }
+      },
+      "additionalProperties": false
+    },
+    "run_create": {
+      "type": "object",
+      "required": ["repository_id", "agent_id"],
+      "properties": {
+        "repository_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "agent_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "system": { "enum": ["system1", "system2"] },
+        "workspace_kind": { "enum": ["worktree", "clone", "container"] },
+        "instruction_override": { "type": "string", "maxLength": 20000 }
+      },
+      "additionalProperties": false
+    },
+    "approval_request": {
+      "type": "object",
+      "required": ["subject_type", "subject_id", "kind", "expires_in_seconds"],
+      "properties": {
+        "subject_type": { "enum": ["run", "task", "repository_access", "spend"] },
+        "subject_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "kind": { "enum": ["deploy", "destructive_action", "spend", "access", "policy_override"] },
+        "reason": { "type": "string", "maxLength": 2000 },
+        "request_payload": { "type": "object" },
+        "expires_in_seconds": { "type": "integer", "minimum": 60, "maximum": 604800 }
+      },
+      "additionalProperties": false
+    },
+    "approval_decision": {
+      "type": "object",
+      "required": ["decision"],
+      "properties": {
+        "decision": { "enum": ["approved", "rejected"] },
+        "reason": { "type": "string", "maxLength": 2000 }
+      },
+      "additionalProperties": false
+    },
+    "evidence_create": {
+      "type": "object",
+      "required": ["kind", "uri", "checksum", "summary"],
+      "properties": {
+        "kind": { "enum": ["test", "build", "diff", "screenshot", "log", "review"] },
+        "uri": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "checksum": { "$ref": "common.json#/definitions/sha256" },
+        "summary": { "type": "string", "maxLength": 2000 },
+        "task_id": { "$ref": "common.json#/definitions/uuidv7" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

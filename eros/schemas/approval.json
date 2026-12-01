@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/approval.json",
+  "title": "Approval",
+  "description": "Richiesta di autorizzazione umana su un'azione sensibile.",
+  "type": "object",
+  "required": [
+    "id",
+    "project_id",
+    "subject_type",
+    "subject_id",
+    "kind",
+    "status",
+    "requested_by",
+    "expires_at",
+    "created_at",
+    "version"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/definitions/uuidv7" },
+    "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "subject_type": { "enum": ["run", "task", "repository_access", "spend"] },
+    "subject_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "kind": { "enum": ["deploy", "destructive_action", "spend", "access", "policy_override"] },
+    "status": { "enum": ["pending", "approved", "rejected", "expired", "cancelled"] },
+    "requested_by": { "$ref": "common.json#/definitions/actor" },
+    "decided_by": {
+      "anyOf": [{ "$ref": "common.json#/definitions/actor" }, { "type": "null" }]
+    },
+    "reason": { "type": ["string", "null"], "maxLength": 2000 },
+    "request_payload": { "type": "object" },
+    "expires_at": { "$ref": "common.json#/definitions/timestamp" },
+    "created_at": { "$ref": "common.json#/definitions/timestamp" },
+    "decided_at": { "$ref": "common.json#/definitions/nullTimestamp" },
+    "version": { "$ref": "common.json#/definitions/version" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "enum": ["approved", "rejected"] } }, "required": ["status"] },
+      "then": {
+        "required": ["decided_by", "decided_at"],
+        "properties": { "decided_by": { "type": "object" }, "decided_at": { "type": "string" } }
+      },
+      "else": { "properties": { "decided_by": { "type": "null" }, "decided_at": { "type": "null" } } }
+    }
+  ],
+  "additionalProperties": false
+}

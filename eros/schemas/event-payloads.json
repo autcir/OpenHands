@@ -1,0 +1,515 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/event-payloads.json",
+  "title": "Event payloads v1",
+  "description": "Un payload per ogni event_type ammesso. Un tipo senza schema qui non puo' essere emesso.",
+  "type": "object",
+  "definitions": {
+    "project.created": {
+      "type": "object",
+      "required": [
+        "slug",
+        "name",
+        "default_branch"
+      ],
+      "properties": {
+        "slug": {
+          "$ref": "common.json#/definitions/slug"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "default_branch": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "additionalProperties": false
+    },
+    "project.updated": {
+      "type": "object",
+      "required": [
+        "changed"
+      ],
+      "properties": {
+        "changed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "name",
+              "goal",
+              "default_branch",
+              "settings"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "project.archived": {
+      "type": "object",
+      "required": [
+        "slug"
+      ],
+      "properties": {
+        "slug": {
+          "$ref": "common.json#/definitions/slug"
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository.added": {
+      "type": "object",
+      "required": [
+        "name",
+        "provider"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "provider": {
+          "enum": [
+            "github",
+            "gitlab",
+            "bitbucket",
+            "local"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository.updated": {
+      "type": "object",
+      "required": [
+        "changed"
+      ],
+      "properties": {
+        "changed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "repository.archived": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false
+    },
+    "task.created": {
+      "type": "object",
+      "required": [
+        "title",
+        "priority"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ]
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "common.json#/definitions/uuidv7"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "task.transitioned": {
+      "type": "object",
+      "required": [
+        "action",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "promote",
+            "start",
+            "submit_review",
+            "approve",
+            "block",
+            "unblock",
+            "cancel",
+            "reopen"
+          ]
+        },
+        "from": {
+          "enum": [
+            "todo",
+            "ready",
+            "running",
+            "review",
+            "blocked",
+            "done",
+            "cancelled"
+          ]
+        },
+        "to": {
+          "enum": [
+            "todo",
+            "ready",
+            "running",
+            "review",
+            "blocked",
+            "done",
+            "cancelled"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "task.dependency_added": {
+      "type": "object",
+      "required": [
+        "depends_on_task_id"
+      ],
+      "properties": {
+        "depends_on_task_id": {
+          "$ref": "common.json#/definitions/uuidv7"
+        }
+      },
+      "additionalProperties": false
+    },
+    "task.dependency_removed": {
+      "type": "object",
+      "required": [
+        "depends_on_task_id"
+      ],
+      "properties": {
+        "depends_on_task_id": {
+          "$ref": "common.json#/definitions/uuidv7"
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.queued": {
+      "type": "object",
+      "required": [
+        "repository_id",
+        "agent_id",
+        "system"
+      ],
+      "properties": {
+        "repository_id": {
+          "$ref": "common.json#/definitions/uuidv7"
+        },
+        "agent_id": {
+          "$ref": "common.json#/definitions/uuidv7"
+        },
+        "system": {
+          "enum": [
+            "system1",
+            "system2"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.preparing": {
+      "type": "object",
+      "required": [
+        "attempt"
+      ],
+      "properties": {
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.started": {
+      "type": "object",
+      "required": [
+        "conversation_id"
+      ],
+      "properties": {
+        "conversation_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "workspace_id": {
+          "$ref": "common.json#/definitions/uuidv7"
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.status_changed": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "enum": [
+            "queued",
+            "preparing",
+            "running",
+            "waiting_approval",
+            "reviewing",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "to": {
+          "enum": [
+            "queued",
+            "preparing",
+            "running",
+            "waiting_approval",
+            "reviewing",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "upstream_status": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.completed": {
+      "type": "object",
+      "required": [
+        "cost_usd",
+        "tokens_in",
+        "tokens_out"
+      ],
+      "properties": {
+        "cost_usd": {
+          "$ref": "common.json#/definitions/money"
+        },
+        "tokens_in": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_out": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.failed": {
+      "type": "object",
+      "required": [
+        "code",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "run.cancelled": {
+      "type": "object",
+      "required": [
+        "requested_by"
+      ],
+      "properties": {
+        "requested_by": {
+          "$ref": "common.json#/definitions/actor"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "approval.requested": {
+      "type": "object",
+      "required": [
+        "kind",
+        "expires_at"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "deploy",
+            "destructive_action",
+            "spend",
+            "access",
+            "policy_override"
+          ]
+        },
+        "expires_at": {
+          "$ref": "common.json#/definitions/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "approval.decided": {
+      "type": "object",
+      "required": [
+        "decision"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "additionalProperties": false
+    },
+    "approval.expired": {
+      "type": "object",
+      "required": [
+        "expired_at"
+      ],
+      "properties": {
+        "expired_at": {
+          "$ref": "common.json#/definitions/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence.recorded": {
+      "type": "object",
+      "required": [
+        "kind",
+        "checksum"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "test",
+            "build",
+            "diff",
+            "screenshot",
+            "log",
+            "review"
+          ]
+        },
+        "checksum": {
+          "$ref": "common.json#/definitions/sha256"
+        },
+        "task_id": {
+          "$ref": "common.json#/definitions/uuidv7"
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy.updated": {
+      "type": "object",
+      "required": [
+        "scope_type",
+        "enabled"
+      ],
+      "properties": {
+        "scope_type": {
+          "enum": [
+            "global",
+            "project",
+            "agent"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "budget.exceeded": {
+      "type": "object",
+      "required": [
+        "scope_type",
+        "limit_usd",
+        "spent_usd"
+      ],
+      "properties": {
+        "scope_type": {
+          "enum": [
+            "project",
+            "agent"
+          ]
+        },
+        "limit_usd": {
+          "$ref": "common.json#/definitions/money"
+        },
+        "spent_usd": {
+          "$ref": "common.json#/definitions/money"
+        }
+      },
+      "additionalProperties": false
+    },
+    "integration.unmapped_status": {
+      "type": "object",
+      "required": [
+        "provider",
+        "external_status"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "openhands_agent_server"
+          ]
+        },
+        "external_status": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "conversation_id": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

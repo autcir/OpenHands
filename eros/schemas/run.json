@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/run.json",
+  "title": "Run",
+  "description": "Una esecuzione di un agente su un workspace. conversation_id e' l'unico legame con l'Agent Server.",
+  "type": "object",
+  "required": [
+    "id",
+    "project_id",
+    "repository_id",
+    "agent_id",
+    "status",
+    "system",
+    "cost_usd",
+    "tokens_in",
+    "tokens_out",
+    "created_at",
+    "version"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/definitions/uuidv7" },
+    "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "task_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "repository_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "agent_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "workspace_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "preparing",
+        "running",
+        "waiting_approval",
+        "reviewing",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "system": { "enum": ["system1", "system2"] },
+    "conversation_id": {
+      "type": ["string", "null"],
+      "maxLength": 128,
+      "description": "Identificativo della conversazione sull'Agent Server. Opaco per EROS."
+    },
+    "agent_server_host": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+    "created_at": { "$ref": "common.json#/definitions/timestamp" },
+    "started_at": { "$ref": "common.json#/definitions/nullTimestamp" },
+    "ended_at": { "$ref": "common.json#/definitions/nullTimestamp" },
+    "cost_usd": { "$ref": "common.json#/definitions/money" },
+    "tokens_in": { "type": "integer", "minimum": 0 },
+    "tokens_out": { "type": "integer", "minimum": 0 },
+    "error": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["code", "message", "retryable"],
+          "properties": {
+            "code": { "type": "string", "maxLength": 64 },
+            "message": { "type": "string", "maxLength": 2000 },
+            "retryable": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "version": { "$ref": "common.json#/definitions/version" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "enum": ["completed", "failed", "cancelled"] } },
+        "required": ["status"]
+      },
+      "then": { "required": ["ended_at"], "properties": { "ended_at": { "type": "string" } } },
+      "else": { "properties": { "ended_at": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "failed" } }, "required": ["status"] },
+      "then": {
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message", "retryable"],
+            "properties": {
+              "code": { "type": "string", "maxLength": 64 },
+              "message": { "type": "string", "maxLength": 2000 },
+              "retryable": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

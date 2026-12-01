@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/common.json",
+  "title": "EROS common definitions",
+  "description": "Tipi condivisi dai contratti EROS v1. Non contiene risorse.",
+  "definitions": {
+    "uuidv7": {
+      "type": "string",
+      "description": "UUID versione 7, generato dal Control Plane. Mai un id upstream.",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "RFC 3339 in UTC, con suffisso Z e precisione al millisecondo.",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "nullTimestamp": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "money": {
+      "type": "string",
+      "description": "Importo in USD come stringa decimale, massimo 6 cifre decimali. Mai un numero in virgola mobile.",
+      "pattern": "^(0|[1-9][0-9]{0,7})(\\.[0-9]{1,6})?$"
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Versione per il locking ottimistico. Esposta come ETag \"v{version}\"."
+    },
+    "actor": {
+      "type": "object",
+      "description": "Chi ha causato un evento o una richiesta.",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "enum": ["user", "agent", "system"] },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "display": { "type": "string", "maxLength": 200 }
+      },
+      "additionalProperties": false
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "problem": {
+      "type": "object",
+      "description": "Corpo di errore, RFC 9457 con estensioni EROS.",
+      "required": ["type", "title", "status", "code", "trace_id"],
+      "properties": {
+        "type": { "type": "string", "format": "uri-reference" },
+        "title": { "type": "string" },
+        "status": { "type": "integer", "minimum": 400, "maximum": 599 },
+        "detail": { "type": "string" },
+        "instance": { "type": "string" },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+          "description": "Codice stabile e documentato, es. project.slug_conflict."
+        },
+        "trace_id": { "type": "string", "minLength": 8 },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pointer", "detail"],
+            "properties": {
+              "pointer": { "type": "string", "description": "JSON Pointer al campo non valido." },
+              "detail": { "type": "string" },
+              "code": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "errorCode": {
+      "description": "Codici di errore stabili del contratto v1.",
+      "enum": [
+        "validation.invalid_body",
+        "validation.invalid_query",
+        "auth.missing_token",
+        "auth.invalid_token",
+        "auth.insufficient_scope",
+        "resource.not_found",
+        "resource.archived",
+        "project.slug_conflict",
+        "repository.name_conflict",
+        "repository.provider_incomplete",
+        "task.invalid_transition",
+        "task.dependency_cycle",
+        "task.dependency_self",
+        "task.not_ready",
+        "run.not_cancellable",
+        "run.already_active",
+        "approval.already_decided",
+        "approval.self_decision_forbidden",
+        "evidence.gate_incomplete",
+        "concurrency.version_mismatch",
+        "idempotency.key_reused",
+        "idempotency.in_progress",
+        "adapter.unavailable",
+        "adapter.incompatible",
+        "adapter.unmapped_status",
+        "internal.unexpected"
+      ]
+    }
+  }
+}

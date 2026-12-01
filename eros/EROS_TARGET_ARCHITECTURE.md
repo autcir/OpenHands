@@ -27,73 +27,62 @@ stream eventi dell'Agent Server per la parte conversazionale, come fa oggi.
 
 ## 3. Modello dati del Control Plane
 
-PostgreSQL 17. Chiavi primarie UUID v7 (ordinate nel tempo). Tutte le tabelle hanno `created_at`, `updated_at`, e le
-entità cancellabili hanno `archived_at` invece di `deleted_at`.
+PostgreSQL 17, sedici tabelle, tutte le chiavi primarie UUIDv7 generate dal servizio. Schema normativo:
+`eros/migrations/*.sql`. Spiegazione e motivazioni: `DATA_MODEL.md`. Dominio: `DOMAIN_MODEL.md`.
 
-| Tabella | Campi principali | Relazioni |
-| --- | --- | --- |
-| `projects` | id, slug, name, goal, status, default_branch, policy_id | 1-n repositories, tasks, runs |
-| `repositories` | id, project_id, provider, owner, name, default_branch, local_path, credential_ref | n-1 project |
-| `workspaces` | id, project_id, repository_id, kind (`worktree`/`clone`/`container`), path, branch, base_ref, cleaned_at | n-1 project, repository |
-| `tasks` | id, project_id, title, body, status (`todo`/`ready`/`running`/`review`/`blocked`/`done`), priority, assignee_agent_id, gate_state | n-1 project |
-| `task_dependencies` | task_id, depends_on_task_id, kind (`blocks`/`relates`) | n-n tasks |
-| `agents` | id, name, provider, model, agent_server_profile_id, capabilities, limits, enabled | n-1 policy |
-| `runs` | id, task_id, project_id, conversation_id, agent_id, workspace_id, status, system (`system1`/`system2`), started_at, ended_at, cost_usd, tokens_in, tokens_out, trace_id | n-1 task, agent, workspace |
-| `approvals` | id, subject_type (`run`/`task`/`deploy`), subject_id, kind, status, requested_by, decided_by, reason, expires_at | n-1 policy |
-| `policies` | id, scope (`global`/`project`/`agent`), kind, condition (jsonb), enabled | applicata a projects, agents |
-| `budgets` | id, scope_type, scope_id, period, limit_usd, spent_usd | calcolata dai runs |
-| `events` | id, at, type, actor, project_id, subject_type, subject_id, payload, prev_hash, hash | append-only, catena di hash |
-| `decisions` | id, project_id, title, body, status (`proposed`/`accepted`/`superseded`), adr_path, decided_at | n-1 project |
-| `evidence` | id, run_id, kind (`test`/`build`/`diff`/`screenshot`/`log`/`review`), uri, checksum, summary, created_at | n-1 run |
-| `openhands_projects` | eros_project_id, agent_server_host, openhands_project_id | ponte verso l'entità upstream |
+| Gruppo | Tabelle |
+| --- | --- |
+| Lavoro | `projects`, `repositories`, `tasks`, `task_dependencies` |
+| Esecuzione | `runs`, `workspaces`, `agent_profiles`, `evidence` |
+| Controllo | `approvals`, `policies`, `budgets`, `decisions` |
+| Storia | `events`, `outbox` |
+| Servizio | `openhands_links`, `idempotency_keys`, `schema_migrations` |
 
-Regola di integrità: `runs.conversation_id` è l'unico legame con l'Agent Server. Se il backend cambia, cambia solo quel
-campo.
+Tre regole che valgono ovunque:
+
+1. Nessun identificativo OpenHands è chiave primaria. I riferimenti esterni stanno solo in `openhands_links`.
+2. Ogni tabella modificabile ha `version` e un trigger che la incrementa: la concorrenza è ottimistica (ADR 0009).
+3. `runs` non contiene `conversation_id`: il legame con l'Agent Server è in `openhands_links`, con un solo
+   `conversation` per run garantito da un indice unico parziale.
+
+La versione precedente di questo documento parlava di `agents` e `openhands_projects`. Sono diventati
+`agent_profiles` e `openhands_links`: il secondo non è un ponte verso un solo tipo di entità, ma la mappatura di
+sette tipi di riferimento esterno (`OPENHANDS_ADAPTER_CONTRACT.md` §2).
 
 ## 4. Contratti API (v1)
 
-Base: `/api/eros/v1`. JSON, errori con `{code, message, details}`, paginazione a cursore, idempotenza su `POST` con
-`Idempotency-Key`.
+Base: `/api/eros/v1`, 34 operazioni su 24 percorsi. Fonte normativa: `eros/openapi/eros-v1.yaml`. Spiegazione:
+`API_CONTRACT.md`.
 
-| Metodo | Percorso | Scopo |
-| --- | --- | --- |
-| GET/POST | `/projects` | elenco e creazione |
-| GET/PATCH | `/projects/{id}` | dettaglio, rinomina, archiviazione |
-| GET/POST | `/projects/{id}/repositories` | repository del progetto |
-| GET | `/projects/{id}/overview` | dashboard: task attivi, run, costo, approvazioni in attesa |
-| GET/POST | `/projects/{id}/tasks` | elenco con filtri `status`, `assignee`, `ready` |
-| PATCH | `/tasks/{id}` | stato, assegnazione, priorità |
-| POST | `/tasks/{id}/runs` | avvio esecuzione, crea conversazione e workspace |
-| POST | `/runs/{id}/cancel` | annullamento, chiude la conversazione |
-| GET | `/runs/{id}` | stato, costo, eventi, evidenze |
-| POST | `/runs/{id}/evidence` | registra una prova |
-| GET | `/projects/{id}/board` | vista kanban con dipendenze |
-| GET | `/approvals` | coda delle approvazioni |
-| POST | `/approvals/{id}/decide` | approva o rifiuta, con motivo |
-| GET | `/events` | stream con `?since=` e `?project=` |
-| GET | `/projects/{id}/costs` | aggregato per agente, task, giorno |
-| GET | `/projects/{id}/memory` | inoltro alla memoria di progetto dell'Agent Server |
-| GET | `/intelligence` | feed release, CVE, benchmark filtrato sullo stack |
+| Gruppo | Percorsi |
+| --- | --- |
+| Progetti | `GET/POST /projects`, `GET/PATCH /projects/{id}`, `POST /projects/{id}/archive` |
+| Repository | `GET/POST /projects/{id}/repositories`, `GET/PATCH /repositories/{id}`, `POST /repositories/{id}/archive` |
+| Task | `GET/POST /projects/{id}/tasks`, `GET/PATCH /tasks/{id}`, `POST /tasks/{id}/transitions`, `GET/POST /tasks/{id}/dependencies`, `DELETE /tasks/{id}/dependencies/{dependsOnTaskId}` |
+| Run | `GET/POST /projects/{id}/runs`, `GET /runs/{id}`, `POST /runs/{id}/cancel`, `GET/POST /runs/{id}/evidence` |
+| Approvazioni | `GET/POST /projects/{id}/approvals`, `GET /approvals/{id}`, `POST /approvals/{id}/decision` |
+| Eventi | `GET /projects/{id}/events`, `GET /projects/{id}/events/stream`, `GET /events/{eventId}`, `GET /events/verify` |
+| Sistema | `GET /health`, `GET /meta` |
 
-La UI ottiene lo stream in tempo reale con Server-Sent Events su `/events/stream`; il Control Plane a sua volta si
-iscrive ai WebSocket dell'Agent Server.
+Convenzioni: errori `application/problem+json` (RFC 9457) con `code` e `trace_id`, paginazione a cursore, `POST`
+con `Idempotency-Key`, `PATCH` con `If-Match`, importi come stringa decimale.
 
-## 5. Ciclo di vita di un task
+Le tre rotte previste prima e non confermate: `GET /projects/{id}/overview`, `GET /projects/{id}/board`, `GET
+/projects/{id}/costs`. Sono viste, non risorse: si compongono dalle risorse esistenti e non entrano in `v1` finché
+non c'è una UI che le chiede. `GET /projects/{id}/memory` resta un inoltro all'Agent Server e va nella fase 5.
 
-```
-todo -> ready -> running -> review -> done
-         ^          |          |
-         |          v          |
-      blocked <-- failed ------+
-```
+## 5. Ciclo di vita di un task e di un run
 
-1. `ready` significa: dipendenze soddisfatte, agente assegnato, budget disponibile, policy soddisfatta.
-2. L'avvio di un run sceglie il workspace: worktree nuovo dal branch base, salvo policy diverse.
-3. Il Control Plane crea la conversazione sull'Agent Server con `worktree_options`, tagga il progetto, registra il run.
-4. Gli eventi della conversazione arrivano al Control Plane, che aggiorna stato, consumo e artefatti.
-5. A fine esecuzione, il task va in `review` solo se le evidenze richieste sono presenti.
-6. L'approvazione umana serve per deploy, azioni distruttive, spese oltre soglia, accessi sensibili.
-7. `done` chiude il run e libera il worktree secondo la policy di conservazione.
+Due macchine a stati distinte, dichiarate in `eros/schemas/state-machines.json` e spiegate in `RUN_LIFECYCLE.md`.
+
+- **Task**: `todo -> ready -> running -> review -> done`, con `blocked` e `cancelled` raggiungibili e `reopen`
+  dagli stati terminali. Il passaggio `todo -> ready` è del sistema e richiede che le dipendenze siano chiuse.
+- **Run**: `queued -> preparing -> running -> (waiting_approval) -> reviewing -> completed`, con `failed` e
+  `cancelled`. Gli stati EROS non sono quelli di OpenHands: `finished` upstream diventa `reviewing`, non
+  `completed` (ADR 0010).
+
+Il gate delle prove: un run non passa a `completed` e un task non passa a `done` se il progetto richiede prove e
+non ce ne sono. La prova è un record `evidence` con checksum sha256, non una frase dell'agente.
 
 ## 6. System 1 e System 2
 

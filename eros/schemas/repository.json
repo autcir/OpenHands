@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/repository.json",
+  "title": "Repository",
+  "description": "Un repository collegato a un progetto. Il credenziale non e' mai nel record: solo un riferimento.",
+  "type": "object",
+  "required": [
+    "id",
+    "project_id",
+    "name",
+    "provider",
+    "default_branch",
+    "status",
+    "created_at",
+    "updated_at",
+    "version"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/definitions/uuidv7" },
+    "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9](?:[a-z0-9._-]{0,62})$",
+      "description": "Nome logico unico dentro il progetto."
+    },
+    "provider": { "enum": ["github", "gitlab", "bitbucket", "local"] },
+    "owner": { "type": ["string", "null"], "maxLength": 255 },
+    "repo_name": { "type": ["string", "null"], "maxLength": 255 },
+    "clone_url": { "type": ["string", "null"], "format": "uri", "maxLength": 2048 },
+    "default_branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "local_path": {
+      "type": ["string", "null"],
+      "description": "Percorso assoluto sul nodo di esecuzione, solo per provider local.",
+      "pattern": "^/",
+      "maxLength": 1024
+    },
+    "credential_ref": {
+      "type": ["string", "null"],
+      "description": "Nome opaco di un segreto custodito dall'Agent Server. Mai il valore.",
+      "maxLength": 128
+    },
+    "status": { "enum": ["active", "archived"] },
+    "created_at": { "$ref": "common.json#/definitions/timestamp" },
+    "updated_at": { "$ref": "common.json#/definitions/timestamp" },
+    "archived_at": { "$ref": "common.json#/definitions/nullTimestamp" },
+    "version": { "$ref": "common.json#/definitions/version" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "provider": { "const": "local" } }, "required": ["provider"] },
+      "then": { "required": ["local_path"], "properties": { "local_path": { "type": "string" } } },
+      "else": {
+        "required": ["owner", "repo_name", "clone_url"],
+        "properties": {
+          "owner": { "type": "string", "minLength": 1 },
+          "repo_name": { "type": "string", "minLength": 1 },
+          "clone_url": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "archived" } }, "required": ["status"] },
+      "then": { "required": ["archived_at"], "properties": { "archived_at": { "type": "string" } } },
+      "else": { "properties": { "archived_at": { "type": "null" } } }
+    }
+  ],
+  "additionalProperties": false
+}

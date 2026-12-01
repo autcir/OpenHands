@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/support.json",
+  "title": "EROS support entities",
+  "description": "Entita' di supporto: workspace, profilo agente, policy, dipendenza, decisione, budget.",
+  "type": "object",
+  "definitions": {
+    "workspace": {
+      "type": "object",
+      "required": ["id", "project_id", "repository_id", "run_id", "kind", "path", "branch", "status", "created_at"],
+      "properties": {
+        "id": { "$ref": "common.json#/definitions/uuidv7" },
+        "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "repository_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "run_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "kind": { "enum": ["worktree", "clone", "container"] },
+        "path": { "type": "string", "pattern": "^/", "maxLength": 1024 },
+        "branch": { "type": "string", "maxLength": 255 },
+        "base_ref": { "type": ["string", "null"], "maxLength": 255 },
+        "status": { "enum": ["allocated", "ready", "released"] },
+        "created_at": { "$ref": "common.json#/definitions/timestamp" },
+        "released_at": { "$ref": "common.json#/definitions/nullTimestamp" }
+      },
+      "additionalProperties": false
+    },
+    "agent_profile": {
+      "type": "object",
+      "required": ["id", "name", "provider", "model", "agent_server_profile_id", "capabilities", "limits", "enabled", "created_at", "updated_at"],
+      "properties": {
+        "id": { "$ref": "common.json#/definitions/uuidv7" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 64 },
+        "model": { "type": "string", "maxLength": 128 },
+        "agent_server_profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Riferimento al profilo agente dell'Agent Server."
+        },
+        "capabilities": { "type": "array", "items": { "type": "string", "maxLength": 64 }, "uniqueItems": true },
+        "limits": {
+          "type": "object",
+          "required": ["max_cost_usd", "max_iterations"],
+          "properties": {
+            "max_cost_usd": {
+              "anyOf": [{ "$ref": "common.json#/definitions/money" }, { "type": "null" }]
+            },
+            "max_iterations": { "type": "integer", "minimum": 1, "maximum": 10000 }
+          },
+          "additionalProperties": false
+        },
+        "enabled": { "type": "boolean" },
+        "created_at": { "$ref": "common.json#/definitions/timestamp" },
+        "updated_at": { "$ref": "common.json#/definitions/timestamp" }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": ["id", "scope_type", "kind", "rules", "enabled", "created_at", "updated_at"],
+      "properties": {
+        "id": { "$ref": "common.json#/definitions/uuidv7" },
+        "scope_type": { "enum": ["global", "project", "agent"] },
+        "scope_id": {
+          "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+        },
+        "kind": {
+          "enum": ["allowed_tools", "forbidden_paths", "max_spend", "require_approval", "evidence_required"]
+        },
+        "rules": { "type": "object" },
+        "enabled": { "type": "boolean" },
+        "created_at": { "$ref": "common.json#/definitions/timestamp" },
+        "updated_at": { "$ref": "common.json#/definitions/timestamp" }
+      },
+      "additionalProperties": false
+    },
+    "task_dependency": {
+      "type": "object",
+      "required": ["task_id", "depends_on_task_id", "kind", "created_at"],
+      "properties": {
+        "task_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "depends_on_task_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "kind": { "enum": ["blocks", "relates"] },
+        "created_at": { "$ref": "common.json#/definitions/timestamp" }
+      },
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "required": ["id", "project_id", "title", "body", "status", "created_at"],
+      "properties": {
+        "id": { "$ref": "common.json#/definitions/uuidv7" },
+        "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "status": { "enum": ["proposed", "accepted", "superseded"] },
+        "adr_path": { "type": ["string", "null"], "maxLength": 512 },
+        "created_at": { "$ref": "common.json#/definitions/timestamp" },
+        "decided_at": { "$ref": "common.json#/definitions/nullTimestamp" }
+      },
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "required": ["id", "scope_type", "scope_id", "period", "limit_usd", "spent_usd", "reset_at"],
+      "properties": {
+        "id": { "$ref": "common.json#/definitions/uuidv7" },
+        "scope_type": { "enum": ["project", "agent"] },
+        "scope_id": { "$ref": "common.json#/definitions/uuidv7" },
+        "period": { "enum": ["day", "week", "month", "total"] },
+        "limit_usd": { "$ref": "common.json#/definitions/money" },
+        "spent_usd": { "$ref": "common.json#/definitions/money" },
+        "reset_at": { "$ref": "common.json#/definitions/timestamp" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

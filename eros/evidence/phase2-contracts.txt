@@ -1,0 +1,170 @@
+EROS Dev Studio - fase 2, esito dei contratti
+=============================================
+
+Data: 2026-12-01T11:37:17+01:00
+Baseline: OpenHands v1.47.0, commit 45b4b2dec69f
+Node: v26.14.0   npm: 11.21.3
+PostgreSQL: postgres (PostgreSQL) 18.6
+psql: psql (PostgreSQL) 18.6
+
+1. Test di contratto (node --test, runner integrato, nessuna dipendenza aggiunta)
+--------------------------------------------------------------------------
+✔ la versione del client installato e' quella fissata
+✔ ogni stato upstream ha una regola di mappatura
+✔ ogni stato EROS di destinazione esiste nella macchina dei run
+✔ finished non chiude il run: la chiusura passa dal gate delle prove
+✔ waiting_for_confirmation diventa una approvazione EROS
+✔ gli stati terminali upstream mappano su stati di errore o revisione
+✔ uno stato sconosciuto non cambia il run
+✔ canonicalize: chiavi ordinate e nessuno spazio
+✔ canonicalize: un numero frazionario non ha forma canonica stabile
+✔ catena: tre eventi, hash diverso per ciascuno, catena valida
+✔ catena: un payload modificato invalida l'evento e tutto cio' che segue
+✔ catena: riordinare gli eventi rompe i legami
+✔ catena: togliere l'ultimo evento non e' rilevabile dal registro interno
+✔ l'hash non dipende dall'ordine di inserimento delle chiavi
+✔ il documento valida contro il meta-schema OpenAPI 3.1
+✔ ogni schema inline del documento e' uno schema JSON valido
+✔ tutti i riferimenti sono risolvibili
+✔ versione e base path sono coerenti
+✔ ogni operazione dichiara operationId, tag e scope
+✔ ogni operazione descrive almeno una risposta di errore utile
+✔ le scritture dichiarano idempotenza e concorrenza
+✔ ogni errore usa application/problem+json
+✔ gli schemi di risposta delle risorse restano quelli di eros/schemas
+✔ project: documento valido
+✔ project: id non UUIDv7 rifiutato
+✔ project: campo sconosciuto rifiutato
+✔ project: archiviato senza archived_at rifiutato
+✔ money: sette decimali rifiutati, sei ammessi
+✔ timestamp: senza Z rifiutato
+✔ repository: provider local vuole local_path
+✔ task: running senza assegnatario rifiutato
+✔ run: failed senza errore rifiutato
+✔ approval: decisa senza decided_by rifiutata
+✔ evidence: checksum obbligatorio e in forma sha256
+✔ event: envelope valido e payload libero ma tipizzato
+✔ ogni event_type documentato ha uno schema di payload
+✔ task: stati, iniziale e terminali sono coerenti
+✔ run: stati, iniziale e terminali sono coerenti
+✔ task: transizioni ammesse e vietate
+✔ run: transizioni ammesse e vietate
+✔ le azioni dell'API coincidono con quelle della macchina a stati
+✔ una modifica incompatibile fra API e macchina a stati viene rilevata
+✔ il payload task.transitioned accetta solo le azioni dichiarate
+✔ task.transitioned: da e verso seguono la macchina a stati
+✔ run.status_changed copre tutti gli stati EROS
+
+ℹ tests 45
+ℹ pass 45
+ℹ fail 0
+ℹ duration_ms 200.667682
+
+2. Migrazioni e vincoli su PostgreSQL reale (cluster usa e getta)
+---------------------------------------------------------------
+cluster temporaneo in /tmp/opencode/eros-pg/data (porta 5544)
+
+== migrazioni ==
+applicata 0001_schema.sql
+applicata 0002_core_tables.sql
+applicata 0003_events.sql
+applicata 0004_idempotency_and_roles.sql
+
+== vincoli e regole di dominio ==
+ok      schema creato
+ok      progetto valido
+ok      secondo progetto valido
+ok      id UUIDv4 rifiutato
+ok      slug duplicato rifiutato
+ok      slug con maiuscole rifiutato
+ok      progetto archiviato senza archived_at rifiutato
+ok      versione incrementata dall'aggiornamento
+ok      repository github valido
+ok      secondo repository nello stesso progetto
+ok      provider local senza percorso rifiutato
+ok      nome repository duplicato nel progetto rifiutato
+ok      nome repository con maiuscole rifiutato
+ok      profilo agente valido
+ok      task valido
+ok      secondo e terzo task
+ok      task running senza assegnatario rifiutato
+ok      task done senza closed_at rifiutato
+ok      task con repository di un altro progetto rifiutato
+ok      dipendenza valida
+ok      dipendenza da se stesso rifiutata
+ok      secondo anello della catena
+ok      ciclo di dipendenze rifiutato
+ok      dipendenza fra progetti diversi rifiutata
+ok      run accodato
+ok      secondo run attivo sullo stesso task rifiutato
+ok      run failed senza codice di errore rifiutato
+ok      run failed con errore dichiarato
+ok      requeue dopo fallimento retryable
+ok      workspace allocato
+ok      percorso workspace non assoluto rifiutato
+ok      approvazione con auto-decisione rifiutata
+ok      approvazione in attesa
+ok      decisione di un'altra persona
+ok      seconda decisione non cambia una approvazione gia' decisa
+ok      prova registrata
+ok      prova con checksum non sha256 rifiutata
+ok      prova modificata rifiutata
+ok      prova cancellata rifiutata
+ok      primo evento con catena vuota
+ok      secondo evento con prev_hash sbagliato rifiutato
+ok      secondo evento con prev_hash corretto
+ok      evento con numero frazionario rifiutato
+ok      evento con evento modificato rifiutato
+ok      evento cancellato rifiutato
+ok      outbox scritta nella stessa transazione
+ok      doppio outbox sullo stesso argomento rifiutato
+ok      chiave di idempotenza completata senza risposta rifiutata
+ok      chiave di idempotenza in corso accettata
+ok      payload canonico riconosciuto
+ok      payload con numero frazionario riconosciuto come non canonico
+
+== esito ==
+passati: 51   falliti: 0
+
+3. Prova che nessun file upstream e' stato toccato
+-------------------------------------------------
+$ git status --short | grep -v '^?? eros/' | grep -v '^ M eros/'
+(vuoto)
+
+$ git diff --stat HEAD -- . ':(exclude)eros'
+(vuoto: nessuna modifica fuori da eros/)
+
+4. Dimensione dei deliverable
+-----------------------------
+   188 eros/DATA_MODEL.md
+   263 eros/API_CONTRACT.md
+   163 eros/EVENT_CONTRACT.md
+   142 eros/RUN_LIFECYCLE.md
+   151 eros/SECURITY_MODEL.md
+   180 eros/OPENHANDS_ADAPTER_CONTRACT.md
+  1394 eros/openapi/eros-v1.yaml
+    57 eros/schemas/adapter-mapping.json
+    48 eros/schemas/approval.json
+   118 eros/schemas/common.json
+    61 eros/schemas/event.json
+   515 eros/schemas/event-payloads.json
+    27 eros/schemas/evidence.json
+  1440 eros/schemas/oas-3.1-schema.json
+    51 eros/schemas/project.json
+    70 eros/schemas/repository.json
+   168 eros/schemas/requests.json
+   102 eros/schemas/run.json
+    43 eros/schemas/state-machines.json
+   118 eros/schemas/support.json
+    48 eros/schemas/task.json
+    51 eros/migrations/0001_schema.sql
+   470 eros/migrations/0002_core_tables.sql
+   154 eros/migrations/0003_events.sql
+    54 eros/migrations/0004_idempotency_and_roles.sql
+    69 eros/tests/contract/adapter.test.mjs
+   104 eros/tests/contract/events.test.mjs
+   143 eros/tests/contract/openapi.test.mjs
+   261 eros/tests/contract/schemas.test.mjs
+   162 eros/tests/contract/transitions.test.mjs
+   340 eros/tests/contract/db-tests.sh
+  7476 total

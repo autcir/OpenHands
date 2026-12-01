@@ -1,0 +1,1394 @@
+openapi: 3.1.0
+info:
+  title: EROS Control Plane API
+  version: 1.0.0
+  summary: Contratti HTTP del Control Plane EROS.
+  description: |
+    API del Control Plane EROS, fonte normativa dei contratti HTTP fra la UI del fork
+    Agent Canvas e il servizio `eros-control`.
+
+    Convenzioni:
+
+    - base path `/api/eros/v1`, versionato nell'URL; modifiche retrocompatibili dentro
+      lo stesso major, rotture in `v2`;
+    - identificativi UUIDv7 generati dal servizio, mai identificativi OpenHands;
+    - timestamp RFC 3339 in UTC con suffisso `Z`;
+    - importi come stringa decimale (`money`), mai numeri in virgola mobile;
+    - errori `application/problem+json` (RFC 9457) con `code` e `trace_id` stabili;
+    - paginazione a cursore opaco, limite massimo 100;
+    - `POST` con effetti richiede `Idempotency-Key`;
+    - `PATCH` richiede `If-Match` con l'ETag corrente;
+    - ogni operazione dichiara lo scope richiesto in `x-eros-required-scope`.
+
+    L'API non espone mai segreti: `credential_ref` e' un nome opaco, il valore resta
+    nell'Agent Server.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://127.0.0.1:8089/api/eros/v1
+    description: Sviluppo locale
+  - url: https://eros.local/api/eros/v1
+    description: Installazione self-hosted
+security:
+  - bearerAuth: []
+tags:
+  - name: Projects
+    description: Progetti EROS, repository, task, run e policy.
+  - name: Repositories
+    description: Repository collegati a un progetto.
+  - name: Tasks
+    description: Unita' di lavoro con stato proprio e dipendenze.
+  - name: Runs
+    description: Esecuzioni di un agente su un workspace, con prove.
+  - name: Approvals
+    description: Autorizzazioni umane su azioni sensibili.
+  - name: Events
+    description: Registro eventi append-only.
+  - name: System
+    description: Stato del servizio e capacita' dichiarate.
+
+paths:
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [Projects]
+      summary: Elenca i progetti
+      x-eros-required-scope: eros:read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          description: Filtra per stato del progetto.
+          schema:
+            type: string
+            enum: [active, archived]
+        - name: sort
+          in: query
+          description: Ordinamento. Il cursore codifica l'ordinamento scelto.
+          schema:
+            type: string
+            enum: [created_at, -created_at, name, -name]
+            default: -created_at
+      responses:
+        '200':
+          description: Pagina di progetti.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/project.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-eros-idempotent: false
+    post:
+      operationId: createProject
+      tags: [Projects]
+      summary: Crea un progetto
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/project_create'
+      responses:
+        '201':
+          description: Progetto creato.
+          headers:
+            Location:
+              description: URL della risorsa creata.
+              schema:
+                type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/project.json'
+        '200':
+          description: Risposta replicata da una chiave di idempotenza già usata.
+          headers:
+            Idempotent-Replayed:
+              description: Presente e uguale a `true` quando la risposta e' una replica.
+              schema:
+                type: string
+                const: 'true'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/project.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-eros-idempotent: true
+
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: getProject
+      tags: [Projects]
+      summary: Legge un progetto
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Progetto.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/project.json'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateProject
+      tags: [Projects]
+      summary: Aggiorna un progetto
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/project_update'
+      responses:
+        '200':
+          description: Progetto aggiornato.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/project.json'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /projects/{projectId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      operationId: archiveProject
+      tags: [Projects]
+      summary: Archivia un progetto
+      description: |
+        Archiviazione logica. Il progetto non compare piu' negli elenchi attivi, i
+        repository e i task restano leggibili. Un progetto archiviato non accetta nuovi
+        run: la risposta e' `resource.archived`.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Progetto archiviato.
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/project.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Progetto già archiviato.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /projects/{projectId}/repositories:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listRepositories
+      tags: [Repositories]
+      summary: Elenca i repository di un progetto
+      x-eros-required-scope: eros:read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, archived]
+      responses:
+        '200':
+          description: Pagina di repository.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/repository.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addRepository
+      tags: [Repositories]
+      summary: Collega un repository al progetto
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/repository_create'
+      responses:
+        '201':
+          description: Repository collegato.
+          headers:
+            Location:
+              schema:
+                type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/repository.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /repositories/{repositoryId}:
+    parameters:
+      - $ref: '#/components/parameters/RepositoryId'
+    get:
+      operationId: getRepository
+      tags: [Repositories]
+      summary: Legge un repository
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Repository.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/repository.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateRepository
+      tags: [Repositories]
+      summary: Aggiorna un repository
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/project_update'
+      responses:
+        '200':
+          description: Repository aggiornato.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/repository.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /repositories/{repositoryId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/RepositoryId'
+    post:
+      operationId: archiveRepository
+      tags: [Repositories]
+      summary: Archivia un repository
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Repository archiviato.
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/repository.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /projects/{projectId}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listTasks
+      tags: [Tasks]
+      summary: Elenca i task di un progetto
+      x-eros-required-scope: eros:read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [todo, ready, running, review, blocked, done, cancelled]
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [low, normal, high, urgent]
+        - name: assignee_agent_id
+          in: query
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [created_at, -created_at, priority, -priority]
+            default: -created_at
+      responses:
+        '200':
+          description: Pagina di task.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/task.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTask
+      tags: [Tasks]
+      summary: Crea un task
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/task_create'
+      responses:
+        '201':
+          description: Task creato.
+          headers:
+            Location:
+              schema:
+                type: string
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/task.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      operationId: getTask
+      tags: [Tasks]
+      summary: Legge un task
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Task.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/task.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateTask
+      tags: [Tasks]
+      summary: Aggiorna titolo, corpo, priorità o assegnatario
+      description: |
+        Non cambia lo stato: per quello c'e' `POST /tasks/{taskId}/transitions`.
+        Cambiare `assignee_agent_id` su un task in stato `running` non e' ammesso.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/task_update'
+      responses:
+        '200':
+          description: Task aggiornato.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/task.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /tasks/{taskId}/transitions:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      operationId: transitionTask
+      tags: [Tasks]
+      summary: Esegue una transizione di stato
+      description: |
+        Le transizioni ammesse sono elencate in `eros/RUN_LIFECYCLE.md` e verificate dal
+        test `tests/contract/task-transitions.test.mjs`. Una transizione non ammessa
+        risponde `409` con codice `task.invalid_transition` e non modifica nulla.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/task_transition'
+      responses:
+        '200':
+          description: Nuovo stato del task.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/task.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /tasks/{taskId}/dependencies:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      operationId: listTaskDependencies
+      tags: [Tasks]
+      summary: Elenca le dipendenze di un task
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Dipendenze.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/support.json#/definitions/task_dependency'
+                additionalProperties: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addTaskDependency
+      tags: [Tasks]
+      summary: Aggiunge una dipendenza
+      description: |
+        Un task non puo' dipendere da se stesso (`task.dependency_self`) ne' creare un
+        ciclo (`task.dependency_cycle`). La verifica del ciclo e' transazionale.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [depends_on_task_id]
+              properties:
+                depends_on_task_id:
+                  $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+                kind:
+                  type: string
+                  enum: [blocks, relates]
+                  default: blocks
+              additionalProperties: false
+      responses:
+        '201':
+          description: Dipendenza creata.
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/support.json#/definitions/task_dependency'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{taskId}/dependencies/{dependsOnTaskId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+      - name: dependsOnTaskId
+        in: path
+        required: true
+        schema:
+          $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    delete:
+      operationId: removeTaskDependency
+      tags: [Tasks]
+      summary: Rimuove una dipendenza
+      x-eros-required-scope: eros:write
+      responses:
+        '204':
+          description: Dipendenza rimossa.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/runs:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listRuns
+      tags: [Runs]
+      summary: Elenca i run di un progetto
+      x-eros-required-scope: eros:read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - queued
+              - preparing
+              - running
+              - waiting_approval
+              - reviewing
+              - completed
+              - failed
+              - cancelled
+        - name: task_id
+          in: query
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+      responses:
+        '200':
+          description: Pagina di run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/run.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRun
+      tags: [Runs]
+      summary: Accoda un run
+      description: |
+        Crea il run in stato `queued` e risponde subito. La preparazione del workspace e
+        la creazione della conversazione sull'Agent Server avvengono dopo, fuori dalla
+        richiesta HTTP. Lo stato si segue su `GET /runs/{runId}` o sul flusso eventi.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/run_create'
+      responses:
+        '202':
+          description: Run accodato.
+          headers:
+            Location:
+              schema:
+                type: string
+            Retry-After:
+              description: Secondi suggeriti prima di rileggere lo stato.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/run.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /runs/{runId}:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      operationId: getRun
+      tags: [Runs]
+      summary: Legge un run
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Run.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/run.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /runs/{runId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    post:
+      operationId: cancelRun
+      tags: [Runs]
+      summary: Annulla un run
+      description: |
+        Ammesso negli stati `queued`, `preparing`, `running`, `waiting_approval` e
+        `reviewing`. Su un run già concluso risponde `409` con `run.not_cancellable`.
+        La cancellazione chiede all'Agent Server di fermare la conversazione e attende
+        la conferma prima di marcare il run `cancelled`.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 2000
+              additionalProperties: false
+      responses:
+        '200':
+          description: Run in annullamento o annullato.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/run.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+
+  /runs/{runId}/evidence:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      operationId: listRunEvidence
+      tags: [Runs]
+      summary: Elenca le prove di un run
+      x-eros-required-scope: eros:read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Pagina di prove.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/evidence.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: recordEvidence
+      tags: [Runs]
+      summary: Registra una prova
+      description: |
+        La prova e' immutabile: si aggiunge e non si modifica. `checksum` e' lo sha256
+        del contenuto referenziato da `uri` ed e' obbligatorio: una prova senza impronta
+        non e' una prova.
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/evidence_create'
+      responses:
+        '201':
+          description: Prova registrata.
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/evidence.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Run già concluso, la prova non e' più accettata.
+          content:
+            application/problem+json:
+              schema:
+                $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /projects/{projectId}/approvals:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listApprovals
+      tags: [Approvals]
+      summary: Elenca le richieste di approvazione
+      x-eros-required-scope: eros:read
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected, expired, cancelled]
+        - name: subject_id
+          in: query
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+      responses:
+        '200':
+          description: Pagina di approvazioni.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/approval.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: requestApproval
+      tags: [Approvals]
+      summary: Chiede un'approvazione
+      x-eros-required-scope: eros:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/approval_request'
+      responses:
+        '201':
+          description: Richiesta creata.
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/approval.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /approvals/{approvalId}:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    get:
+      operationId: getApproval
+      tags: [Approvals]
+      summary: Legge un'approvazione
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Approvazione.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/approval.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /approvals/{approvalId}/decision:
+    parameters:
+      - $ref: '#/components/parameters/ApprovalId'
+    post:
+      operationId: decideApproval
+      tags: [Approvals]
+      summary: Approva o respinge
+      description: |
+        Chi ha chiesto l'approvazione non puo' deciderla: la risposta e' `403` con
+        `approval.self_decision_forbidden`. Una richiesta scaduta risponde `409` con
+        `approval.already_decided` e resta `expired`.
+      x-eros-required-scope: eros:approve
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: 'https://eros.local/schemas/requests.json#/definitions/approval_decision'
+      responses:
+        '200':
+          description: Decisione registrata.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/approval.json'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+
+  /projects/{projectId}/events:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: listEvents
+      tags: [Events]
+      summary: Legge il registro eventi di un progetto
+      description: |
+        Ordine totale crescente per `seq`. Il cursore e' il valore di `seq` dell'ultimo
+        evento letto. Gli eventi non si modificano e non si cancellano: `4xx` su questa
+        rotta significa sempre richiesta errata, mai risorsa mutata.
+
+        Per il flusso continuo si usa `GET /projects/{projectId}/events/stream`
+        (Server-Sent Events). Un client che si riconnette ripete il cursore e riceve solo
+        cio' che non ha ancora visto.
+      x-eros-required-scope: eros:read
+      parameters:
+        - name: after_seq
+          in: query
+          description: Restituisce gli eventi con `seq` maggiore del valore indicato.
+          schema:
+            type: integer
+            minimum: 0
+        - $ref: '#/components/parameters/Limit'
+        - name: event_type
+          in: query
+          description: Filtro per tipo, prefisso ammesso con `*`.
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*(\*)?$'
+            maxLength: 80
+        - name: subject_id
+          in: query
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+      responses:
+        '200':
+          description: Pagina di eventi.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: 'https://eros.local/schemas/event.json'
+                  next_cursor:
+                    type: [string, 'null']
+                    maxLength: 512
+                  has_more:
+                    type: boolean
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/events/stream:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      operationId: streamEvents
+      tags: [Events]
+      summary: Flusso eventi in Server-Sent Events
+      description: |
+        Ogni messaggio ha `id` uguale al `seq` dell'evento e `data` uguale all'envelope
+        JSON. Il client riconnette con `Last-Event-ID`. Il server emette un commento di
+        keep-alive ogni 15 secondi.
+      x-eros-required-scope: eros:read
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Flusso eventi.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/{eventId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    get:
+      operationId: getEvent
+      tags: [Events]
+      summary: Legge un evento
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Evento.
+          content:
+            application/json:
+              schema:
+                $ref: 'https://eros.local/schemas/event.json'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/verify:
+    get:
+      operationId: verifyEventChain
+      tags: [Events]
+      summary: Verifica l'integrità della catena
+      description: |
+        Ricalcola la catena da `from_seq` a `to_seq` e risponde con il primo punto in cui
+        non torna. Non modifica nulla.
+      x-eros-required-scope: eros:admin
+      parameters:
+        - name: from_seq
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: to_seq
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Esito della verifica.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, checked, head_seq, head_hash]
+                properties:
+                  ok:
+                    type: boolean
+                  checked:
+                    type: integer
+                    minimum: 0
+                  first_bad_seq:
+                    type: [integer, 'null']
+                  head_seq:
+                    type: integer
+                    minimum: 0
+                  head_hash:
+                    type: [string, 'null']
+                additionalProperties: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /health:
+    get:
+      operationId: getHealth
+      tags: [System]
+      summary: Stato del servizio
+      security: []
+      responses:
+        '200':
+          description: Servizio vivo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version, started_at]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  version:
+                    type: string
+                  started_at:
+                    type: string
+                    format: date-time
+                additionalProperties: false
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /meta:
+    get:
+      operationId: getMeta
+      tags: [System]
+      summary: Versioni e capacità dichiarate
+      description: |
+        Usata dai test di compatibilità dell'adapter: il Control Plane dichiara quale
+        contratto Agent Server sa parlare e l'adapter rifiuta di partire con una versione
+        fuori intervallo (`adapter.incompatible`).
+      x-eros-required-scope: eros:read
+      responses:
+        '200':
+          description: Metadati.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [api_version, event_schema_version, agent_server]
+                properties:
+                  api_version:
+                    type: string
+                    const: v1
+                  event_schema_version:
+                    type: integer
+                    const: 1
+                  agent_server:
+                    type: object
+                    required: [observed_version, minimum_version, maximum_version]
+                    properties:
+                      observed_version:
+                        type: string
+                      minimum_version:
+                        type: string
+                      maximum_version:
+                        type: string
+                    additionalProperties: false
+                additionalProperties: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token firmato dal servizio di identità EROS. Claim richiesti: `sub`, `scope`,
+        `exp`, `iat`, `jti`, `project_ids` (elenco opzionale di progetti ammessi). Un
+        token senza `project_ids` vale su tutti i progetti dell'installazione.
+
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    RepositoryId:
+      name: repositoryId
+      in: path
+      required: true
+      schema:
+        $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema:
+        $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema:
+        $ref: 'https://eros.local/schemas/common.json#/definitions/uuidv7'
+    Cursor:
+      name: cursor
+      in: query
+      description: |
+        Cursore opaco restituito da `next_cursor`. Non e' un id: un client lo ripete cosi'
+        com'e'. Un cursore di un ordinamento diverso risponde `400`
+        (`validation.invalid_query`).
+      schema:
+        type: string
+        maxLength: 512
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Chiave scelta dal client, massimo 128 caratteri, validità 24 ore, legata al
+        metodo, al percorso e all'impronta del corpo. La stessa chiave con un corpo
+        diverso risponde `409` (`idempotency.key_reused`). Una seconda richiesta mentre
+        la prima e' in corso risponde `409` (`idempotency.in_progress`) con
+        `Retry-After`.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]+$'
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: |
+        ETag della versione su cui si e' lavorato, nella forma `"v3"`. Una versione
+        diversa risponde `412` con `concurrency.version_mismatch`.
+      schema:
+        type: string
+        pattern: '^"v[1-9][0-9]*"$'
+
+  headers:
+    ETag:
+      description: Versione della risorsa, forma `"v3"`.
+      schema:
+        type: string
+        pattern: '^"v[1-9][0-9]*"$'
+    RequestId:
+      description: Identificativo della richiesta, ripetuto nell'errore come `trace_id`.
+      schema:
+        type: string
+        minLength: 8
+
+  responses:
+    BadRequest:
+      description: Richiesta non valida.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    Unauthorized:
+      description: Token assente o non valido.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    Forbidden:
+      description: Token valido ma scope o progetto insufficiente.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    NotFound:
+      description: Risorsa inesistente o non visibile al chiamante.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    Conflict:
+      description: Conflitto con lo stato corrente.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    PreconditionFailed:
+      description: Versione diversa da quella attesa.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    UnprocessableEntity:
+      description: Corpo sintatticamente valido ma non ammesso dalle regole di dominio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    TooManyRequests:
+      description: Limite di richieste superato.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    ServiceUnavailable:
+      description: Dipendenza non disponibile.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'
+    GatewayTimeout:
+      description: La dipendenza non ha risposto entro il tempo massimo.
+      content:
+        application/problem+json:
+          schema:
+            $ref: 'https://eros.local/schemas/common.json#/definitions/problem'

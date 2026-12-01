@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/task.json",
+  "title": "Task",
+  "description": "Unita' di lavoro di un progetto, con stato proprio e dipendenze esplicite.",
+  "type": "object",
+  "required": [
+    "id",
+    "project_id",
+    "title",
+    "status",
+    "priority",
+    "requires_evidence",
+    "created_at",
+    "updated_at",
+    "version"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/definitions/uuidv7" },
+    "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "body": { "type": ["string", "null"], "maxLength": 20000 },
+    "status": {
+      "enum": ["todo", "ready", "running", "review", "blocked", "done", "cancelled"]
+    },
+    "priority": { "enum": ["low", "normal", "high", "urgent"] },
+    "assignee_agent_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "requires_evidence": { "type": "boolean" },
+    "created_at": { "$ref": "common.json#/definitions/timestamp" },
+    "updated_at": { "$ref": "common.json#/definitions/timestamp" },
+    "closed_at": { "$ref": "common.json#/definitions/nullTimestamp" },
+    "version": { "$ref": "common.json#/definitions/version" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "enum": ["done", "cancelled"] } }, "required": ["status"] },
+      "then": { "required": ["closed_at"], "properties": { "closed_at": { "type": "string" } } },
+      "else": { "properties": { "closed_at": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "running" } }, "required": ["status"] },
+      "then": { "required": ["assignee_agent_id"] }
+    }
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/project.json",
+  "title": "Project",
+  "description": "Un progetto EROS: repository, task, run e policy. Non e' il progetto di OpenHands.",
+  "type": "object",
+  "required": [
+    "id",
+    "slug",
+    "name",
+    "goal",
+    "status",
+    "default_branch",
+    "settings",
+    "created_at",
+    "updated_at",
+    "version"
+  ],
+  "properties": {
+    "id": { "$ref": "common.json#/definitions/uuidv7" },
+    "slug": { "$ref": "common.json#/definitions/slug" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "goal": { "type": "string", "maxLength": 4000 },
+    "status": { "enum": ["active", "archived"] },
+    "default_branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "settings": {
+      "type": "object",
+      "required": ["require_evidence", "max_run_cost_usd", "worktree_retention_hours"],
+      "properties": {
+        "require_evidence": { "type": "boolean" },
+        "max_run_cost_usd": {
+          "anyOf": [{ "$ref": "common.json#/definitions/money" }, { "type": "null" }]
+        },
+        "worktree_retention_hours": { "type": "integer", "minimum": 1, "maximum": 720 }
+      },
+      "additionalProperties": false
+    },
+    "created_at": { "$ref": "common.json#/definitions/timestamp" },
+    "updated_at": { "$ref": "common.json#/definitions/timestamp" },
+    "archived_at": { "$ref": "common.json#/definitions/nullTimestamp" },
+    "version": { "$ref": "common.json#/definitions/version" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "archived" } }, "required": ["status"] },
+      "then": { "required": ["archived_at"], "properties": { "archived_at": { "type": "string" } } },
+      "else": { "properties": { "archived_at": { "type": "null" } } }
+    }
+  ],
+  "additionalProperties": false
+}

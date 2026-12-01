@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "upstream": {
+    "package": "@openhands/typescript-client",
+    "version_pin": "1.65.0",
+    "enum_source": "node_modules/@openhands/typescript-client/dist/types/base.d.ts",
+    "enum_name": "ConversationExecutionStatus"
+  },
+  "rules": {
+    "eros_owned_states": {
+      "note": "Stati che non esistono upstream e non possono arrivare da una mappatura.",
+      "states": ["queued", "preparing"]
+    },
+    "mapping_precedence": [
+      "1. Un run in stato terminale EROS (completed, failed, cancelled) non cambia per effetto di un evento upstream.",
+      "2. Se il run ha una approval pendente, waiting_for_confirmation ha la precedenza su qualunque altro stato.",
+      "3. Altrimenti vale la tabella map.",
+      "4. Uno stato upstream non presente in map non cambia il run: si emette integration.unmapped_status."
+    ]
+  },
+  "map": {
+    "idle": {
+      "eros": "running",
+      "note": "Conversazione viva, nessun turno in corso. Non e' un run concluso."
+    },
+    "running": {
+      "eros": "running",
+      "note": "Turno in corso."
+    },
+    "paused": {
+      "eros": "running",
+      "note": "La pausa dell'agente non e' uno stato EROS: il run resta attivo."
+    },
+    "waiting_for_confirmation": {
+      "eros": "waiting_approval",
+      "note": "L'agente chiede una conferma: diventa una Approval EROS."
+    },
+    "finished": {
+      "eros": "reviewing",
+      "note": "Il turno e' finito ma il run no: la chiusura la decide il gate delle prove."
+    },
+    "error": {
+      "eros": "failed",
+      "error_code": "upstream.error",
+      "retryable": true
+    },
+    "stuck": {
+      "eros": "failed",
+      "error_code": "upstream.stuck",
+      "retryable": true
+    },
+    "deleting": {
+      "eros": "cancelled",
+      "note": "La conversazione viene rimossa: il run non puo' piu' essere eseguito."
+    }
+  }
+}

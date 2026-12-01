@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "task": {
+    "states": ["todo", "ready", "running", "review", "blocked", "done", "cancelled"],
+    "initial": "todo",
+    "terminal": ["done", "cancelled"],
+    "transitions": [
+      { "action": "promote", "from": ["todo"], "to": "ready", "actors": ["system"], "guard": "tutte le dipendenze bloccanti sono in done" },
+      { "action": "start", "from": ["ready"], "to": "running", "actors": ["user", "agent"], "guard": "task assegnato a un agente abilitato" },
+      { "action": "submit_review", "from": ["running"], "to": "review", "actors": ["user", "agent", "system"], "guard": "almeno una prova registrata se requires_evidence" },
+      { "action": "approve", "from": ["review"], "to": "done", "actors": ["user"], "guard": "chi approva non e' chi ha eseguito" },
+      { "action": "block", "from": ["todo", "ready", "running"], "to": "blocked", "actors": ["user", "agent", "system"], "guard": "motivo obbligatorio" },
+      { "action": "unblock", "from": ["blocked"], "to": "todo", "actors": ["user", "system"], "guard": "nessuna" },
+      { "action": "cancel", "from": ["todo", "ready", "running", "review", "blocked"], "to": "cancelled", "actors": ["user", "system"], "guard": "nessun run attivo" },
+      { "action": "reopen", "from": ["done", "cancelled"], "to": "todo", "actors": ["user"], "guard": "motivo obbligatorio" }
+    ]
+  },
+  "run": {
+    "states": [
+      "queued",
+      "preparing",
+      "running",
+      "waiting_approval",
+      "reviewing",
+      "completed",
+      "failed",
+      "cancelled"
+    ],
+    "initial": "queued",
+    "terminal": ["completed", "failed", "cancelled"],
+    "transitions": [
+      { "action": "prepare", "from": ["queued"], "to": "preparing", "actors": ["system"], "guard": "workspace allocato o in allocazione" },
+      { "action": "start", "from": ["preparing"], "to": "running", "actors": ["system"], "guard": "conversazione creata sull'Agent Server" },
+      { "action": "wait_approval", "from": ["running"], "to": "waiting_approval", "actors": ["system"], "guard": "esiste una approval pendente sul run" },
+      { "action": "resume", "from": ["waiting_approval"], "to": "running", "actors": ["system"], "guard": "approval decisa o annullata" },
+      { "action": "submit_review", "from": ["running"], "to": "reviewing", "actors": ["system", "agent"], "guard": "prove registrate se richieste" },
+      { "action": "complete", "from": ["running", "reviewing"], "to": "completed", "actors": ["system"], "guard": "nessun errore aperto" },
+      { "action": "fail", "from": ["preparing", "running", "waiting_approval", "reviewing"], "to": "failed", "actors": ["system"], "guard": "codice di errore valorizzato" },
+      { "action": "cancel", "from": ["queued", "preparing", "running", "waiting_approval", "reviewing"], "to": "cancelled", "actors": ["user", "system"], "guard": "nessuna" },
+      { "action": "requeue", "from": ["failed"], "to": "queued", "actors": ["system"], "guard": "error.retryable = true e tentativi sotto il tetto" }
+    ]
+  }
+}

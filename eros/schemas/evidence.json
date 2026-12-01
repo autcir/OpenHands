@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/evidence.json",
+  "title": "Evidence",
+  "description": "Prova allegata a un run. Immutabile: si aggiunge, non si modifica.",
+  "type": "object",
+  "required": ["id", "project_id", "run_id", "kind", "uri", "checksum", "summary", "created_at"],
+  "properties": {
+    "id": { "$ref": "common.json#/definitions/uuidv7" },
+    "project_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "run_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "task_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "kind": { "enum": ["test", "build", "diff", "screenshot", "log", "review"] },
+    "uri": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Riferimento alla prova: percorso, URL o identificativo interno."
+    },
+    "checksum": { "$ref": "common.json#/definitions/sha256" },
+    "summary": { "type": "string", "maxLength": 2000 },
+    "created_at": { "$ref": "common.json#/definitions/timestamp" }
+  },
+  "additionalProperties": false
+}

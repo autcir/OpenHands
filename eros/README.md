@@ -9,8 +9,8 @@ Il codice upstream resta riconoscibile. Tutto ciò che è EROS vive in cartelle 
 
 | Percorso | Contenuto | Chi lo tocca |
 | --- | --- | --- |
-| `eros/` | documenti, decisioni, script di audit, evidenze | solo EROS |
-| `src/eros/` | codice frontend EROS (dalla fase 2) | solo EROS |
+| `eros/` | documenti, contratti, migrazioni, test, evidenze | solo EROS |
+| `src/eros/` | codice frontend EROS (dalla fase 5) | solo EROS |
 | tutto il resto | codice OpenHands | upstream, con patch nostre minime e tracciate |
 
 Un aggiornamento upstream si fa con `git fetch upstream --tags` e merge del tag scelto. Le divergenze si contano, non si
@@ -18,7 +18,25 @@ scoprono a merge fatto: vedi `ADR/0003-isolamento-e-allineamento-upstream.md`.
 
 ## Stato
 
-Fase 0 e Fase 1 della roadmap (baseline congelata, audit forense). Nessuna funzione applicativa è stata modificata.
+Fase 0, Fase 1 e Fase 2 della roadmap: baseline congelata, audit forense, contratti del Control Plane.
+Nessuna funzione applicativa è stata modificata: `src/`, `config/`, `scripts/` e `package.json` sono quelli di
+upstream.
+
+## Contratti del Control Plane (fase 2)
+
+| Documento | Cosa contiene |
+| --- | --- |
+| `DOMAIN_MODEL.md` | le sei risorse principali e le sette entità di supporto |
+| `DATA_MODEL.md` | schema PostgreSQL, indici, transazioni, concorrenza, retention |
+| `API_CONTRACT.md` | convenzioni, endpoint, errori, idempotenza, autorizzazioni, retry |
+| `EVENT_CONTRACT.md` | envelope, catalogo dei tipi, forma canonica, catena di hash, outbox |
+| `RUN_LIFECYCLE.md` | transizioni di task e run, mappatura dagli stati OpenHands |
+| `SECURITY_MODEL.md` | minacce per area, confini di fiducia, verifiche aperte |
+| `OPENHANDS_ADAPTER_CONTRACT.md` | le sei operazioni dell'adapter e la mappatura degli id |
+| `openapi/eros-v1.yaml` | contratto OpenAPI 3.1, fonte normativa degli endpoint |
+| `schemas/` | schemi JSON delle risorse, macchine a stati, mappatura adapter |
+| `migrations/` | quattro migrazioni SQL applicabili su PostgreSQL 17 |
+| `tests/contract/` | test di contratto e collaudo del database |
 
 | Documento | Cosa contiene |
 | --- | --- |
@@ -37,6 +55,8 @@ Fase 0 e Fase 1 della roadmap (baseline congelata, audit forense). Nessuna funzi
 
 ```sh
 node eros/scripts/baseline-metrics.mjs . > eros/evidence/baseline-metrics-v1.47.0.json
+node --test eros/tests/contract/*.test.mjs
+eros/tests/contract/db-tests.sh
 ```
 
 Ogni numero citato nei documenti viene da un file in `evidence/`. Se un documento e un'evidenza non coincidono, vince

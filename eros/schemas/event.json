@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eros.local/schemas/event.json",
+  "title": "Event",
+  "description": "Voce del registro eventi append-only. Il payload dipende da event_type (vedi event-payloads.json).",
+  "type": "object",
+  "required": [
+    "event_id",
+    "seq",
+    "event_type",
+    "schema_version",
+    "occurred_at",
+    "recorded_at",
+    "actor",
+    "subject_type",
+    "subject_id",
+    "payload",
+    "prev_hash",
+    "hash"
+  ],
+  "properties": {
+    "event_id": { "$ref": "common.json#/definitions/uuidv7" },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Ordine totale assegnato dal database. Unico criterio di ordinamento."
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "maxLength": 80
+    },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "occurred_at": { "$ref": "common.json#/definitions/timestamp" },
+    "recorded_at": { "$ref": "common.json#/definitions/timestamp" },
+    "actor": { "$ref": "common.json#/definitions/actor" },
+    "project_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "subject_type": { "enum": ["project", "repository", "task", "run", "approval", "evidence", "policy", "agent", "system"] },
+    "subject_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "correlation_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "causation_id": {
+      "anyOf": [{ "$ref": "common.json#/definitions/uuidv7" }, { "type": "null" }]
+    },
+    "payload": {
+      "type": "object",
+      "description": "Solo interi, stringhe, booleani, null, oggetti e array. Niente numeri frazionari: la forma canonica non li rappresenta in modo stabile."
+    },
+    "prev_hash": {
+      "anyOf": [{ "$ref": "common.json#/definitions/sha256" }, { "type": "null" }],
+      "description": "Hash dell'evento precedente nel registro globale. null solo per il primo evento."
+    },
+    "hash": { "$ref": "common.json#/definitions/sha256" }
+  },
+  "additionalProperties": false
+}
